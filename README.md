@@ -1,5 +1,7 @@
 # Proyecto QA
 
+Inicio rápido sin VS Code: consulta [INICIO.md](INICIO.md). La entrada de terminal es `python qa.py servir --port 8768`; las carpetas activas son `app/` y `normalizador/`.
+
 Aplicación local para importar, normalizar y explorar conjuntos de datos de preguntas y respuestas. El proyecto permite conservar una fuente original, convertirla a un esquema común y, opcionalmente, calcular embeddings y similitudes para análisis o preparación de datos de entrenamiento.
 
 > **Importante:** el repositorio contiene código y ejemplos de uso; no distribuye los datasets originales ni resultados generados. Cada dataset conserva sus propios términos de acceso, licencia y redistribución. El entrenamiento local con scikit-learn es supervisado: requiere etiquetas disponibles y produce predicciones para el objetivo elegido; no genera texto de respuesta.
@@ -46,17 +48,17 @@ Desde la raíz del repositorio, crea el entorno virtual e instala las dependenci
 ### Windows PowerShell
 
 ```powershell
-py -3.11 -m venv qa_embedding_features\.venv
-.\qa_embedding_features\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\qa_embedding_features\.venv\Scripts\python.exe -m pip install -r qa_embedding_features\requirements.txt
+py -3.11 -m venv app\.venv
+.\app\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\app\.venv\Scripts\python.exe -m pip install -r app\requirements.txt
 ```
 
 ### macOS o Linux
 
 ```bash
-python3 -m venv qa_embedding_features/.venv
-qa_embedding_features/.venv/bin/python -m pip install --upgrade pip
-qa_embedding_features/.venv/bin/python -m pip install -r qa_embedding_features/requirements.txt
+python3 -m venv app/.venv
+app/.venv/bin/python -m pip install --upgrade pip
+app/.venv/bin/python -m pip install -r app/requirements.txt
 ```
 
 El normalizador usa la biblioteca estándar de Python. ChromaDB guarda los vectores; scikit-learn, pandas y joblib permiten preparar características, entrenar y exportar modelos.
@@ -68,16 +70,16 @@ El repositorio no trae los archivos de datos. Descarga y procesa la partición `
 ### Windows PowerShell
 
 ```powershell
-.\qa_embedding_features\.venv\Scripts\python.exe qa_dataset_project\normalizar_datasets.py --dataset squad2_dev --download
+.\app\.venv\Scripts\python.exe normalizador\normalizar_datasets.py --dataset squad2_dev --download
 ```
 
 ### macOS o Linux
 
 ```bash
-qa_embedding_features/.venv/bin/python qa_dataset_project/normalizar_datasets.py --dataset squad2_dev --download
+app/.venv/bin/python normalizador/normalizar_datasets.py --dataset squad2_dev --download
 ```
 
-El original se guarda localmente en `qa_dataset_project/originales/`; las salidas estandarizadas se crean en `qa_dataset_project/resultados/`. Estas carpetas están excluidas de Git. Para normalizar otra base integrada, sustituye `squad2_dev` por el nombre admitido, por ejemplo `squad2_train`, `cmu_qa_v1.2`, `mohler_v1.0`, `mohler_v2.0`, `roars_2class` o `roars_3class`. Para descargar varias fuentes, revisa sus condiciones de uso y ejecuta el normalizador con la opción `--download`.
+El original se guarda localmente en `normalizador/originales/`; las salidas estandarizadas se crean en `normalizador/resultados/`. Estas carpetas están excluidas de Git. Para normalizar otra base integrada, sustituye `squad2_dev` por el nombre admitido, por ejemplo `squad2_train`, `cmu_qa_v1.2`, `mohler_v1.0`, `mohler_v2.0`, `roars_2class` o `roars_3class`. Para descargar varias fuentes, revisa sus condiciones de uso y ejecuta el normalizador con la opción `--download`.
 
 También puedes cargar un archivo propio desde la pestaña **Añadir / normalizar bases**. Allí puedes guardarlo como original sin modificar o mapear sus campos y crear una exportación normalizada.
 
@@ -86,13 +88,13 @@ También puedes cargar un archivo propio desde la pestaña **Añadir / normaliza
 ### Windows PowerShell
 
 ```powershell
-.\qa_embedding_features\.venv\Scripts\python.exe qa_embedding_features\app_interactiva.py --port 8768
+.\app\.venv\Scripts\python.exe app\app_interactiva.py --port 8768
 ```
 
 ### macOS o Linux
 
 ```bash
-qa_embedding_features/.venv/bin/python qa_embedding_features/app_interactiva.py --port 8768
+app/.venv/bin/python app/app_interactiva.py --port 8768
 ```
 
 Abre [http://127.0.0.1:8768/](http://127.0.0.1:8768/) en tu navegador. Mantén abierta la terminal mientras uses la aplicación. Para detenerla, pulsa `Ctrl+C`.
@@ -110,13 +112,13 @@ Los embeddings usan la API de OpenAI y pueden generar cargos. Se recomienda empe
 ### Windows PowerShell
 
 ```powershell
-.\qa_embedding_features\.venv\Scripts\python.exe qa_embedding_features\preparar_vistas.py --dataset squad2_dev --limit 3 --api-key-file "C:\ruta\KEY.txt"
+.\app\.venv\Scripts\python.exe app\preparar_vistas.py --dataset squad2_dev --limit 3 --api-key-file "C:\ruta\KEY.txt"
 ```
 
 Cuando hayas revisado la prueba, quita `--limit 3` para generar la vista completa:
 
 ```powershell
-.\qa_embedding_features\.venv\Scripts\python.exe qa_embedding_features\preparar_vistas.py --dataset squad2_dev --api-key-file "C:\ruta\KEY.txt"
+.\app\.venv\Scripts\python.exe app\preparar_vistas.py --dataset squad2_dev --api-key-file "C:\ruta\KEY.txt"
 ```
 
 La clave también se puede pasar mediante la variable de entorno `OPENAI_API_KEY`. No pegues claves en el código, README, configuraciones que vayan al repositorio, capturas ni commits. Si una clave se publica por accidente, revócala desde el panel del proveedor y crea otra.
@@ -131,7 +133,7 @@ Abre la pestaña **Entrenar modelos**. Puedes seleccionar cualquier vista normal
 4. Si lo deseas, activa la búsqueda de hiperparámetros. Compara configuraciones usando validación cruzada dentro de los datos de entrenamiento y puede tardar más.
 5. Pulsa **Entrenar y evaluar**. La interfaz muestra métricas, número de registros usados y omitidos y habilita la descarga.
 
-Se generan un pipeline `joblib`, un JSON con métricas y configuración y un CSV con las predicciones del conjunto de evaluación. Los archivos se guardan en `qa_embedding_features/resultados/modelos_entrenados/`; puedes descargar el paquete ZIP y también las métricas y predicciones individuales. El pipeline incluye el preprocesamiento (imputación, escalado y TF-IDF), así que recibe los mismos campos de características en inferencia.
+Se generan un pipeline `joblib`, un JSON con métricas y configuración y un CSV con las predicciones del conjunto de evaluación. Los archivos se guardan en `app/resultados/modelos_entrenados/`; puedes descargar el paquete ZIP y también las métricas y predicciones individuales. El pipeline incluye el preprocesamiento (imputación, escalado y TF-IDF), así que recibe los mismos campos de características en inferencia.
 
 Los modelos clasifican etiquetas existentes: no redactan respuestas nuevas. La opción `Respuesta esperada` funciona como clasificación solo si varias filas comparten las mismas respuestas; si casi todas son distintas, el objetivo no es adecuado. Evalúa la distribución y calidad de las etiquetas antes de interpretar las métricas.
 
@@ -139,11 +141,11 @@ Los modelos clasifican etiquetas existentes: no redactan respuestas nuevas. La o
 
 | Carpeta | Contenido | ¿Se publica en Git? |
 |---|---|---|
-| `qa_dataset_project/originales/` | Fuentes originales descargadas o agregadas | No |
-| `qa_dataset_project/resultados/` | CSV, JSONL y manifiestos normalizados | No |
-| `qa_embedding_features/resultados/` | Vistas, vectores, ChromaDB y exportaciones | No |
-| `qa_dataset_project/` | Normalizador, configuraciones de ejemplo y documentación | Sí |
-| `qa_embedding_features/` | Aplicación, scripts, dependencias y documentación | Sí |
+| `normalizador/originales/` | Fuentes originales descargadas o agregadas | No |
+| `normalizador/resultados/` | CSV, JSONL y manifiestos normalizados | No |
+| `app/resultados/` | Vistas, vectores, ChromaDB y exportaciones | No |
+| `normalizador/` | Normalizador, configuraciones de ejemplo y documentación | Sí |
+| `app/` | Aplicación, scripts, dependencias y documentación | Sí |
 
 Para reconstruir resultados, conserva los archivos originales en tu copia local y vuelve a ejecutar los comandos. Los datos normalizados se pueden regenerar.
 
@@ -153,13 +155,13 @@ Para reconstruir resultados, conserva los archivos originales en tu copia local 
 Proyecto-QA/
 ├── Proyecto_QA.code-workspace
 ├── README.md
-├── qa_dataset_project/
+├── normalizador/
 │   ├── normalizar_datasets.py
 │   ├── buscar.py
 │   ├── config_*.json
 │   ├── originales/              # local, no versionado
 │   └── resultados/              # local, no versionado
-└── qa_embedding_features/
+└── app/
     ├── app_interactiva.py
     ├── preparar_vistas.py
     ├── vector_store.py
@@ -169,9 +171,9 @@ Proyecto-QA/
 
 ## Ayuda y documentación
 
-- [Normalizador: formatos, IDs, configuración y búsqueda](qa_dataset_project/README.md)
-- [Embeddings, similitudes y explorador](qa_embedding_features/README.md)
-- [Ejemplos de vectores](qa_embedding_features/ejemplos/README.md)
+- [Normalizador: formatos, IDs, configuración y búsqueda](normalizador/README.md)
+- [Embeddings, similitudes y explorador](app/README.md)
+- [Ejemplos de vectores](app/ejemplos/README.md)
 
 ## Uso de datasets y atribución
 

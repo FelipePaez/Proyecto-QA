@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-NORMALIZER_DIR = ROOT.parent / "qa_dataset_project"
+NORMALIZER_DIR = ROOT.parent / "normalizador"
 if str(NORMALIZER_DIR) not in sys.path:
     sys.path.insert(0, str(NORMALIZER_DIR))
 import normalizar_datasets as norm  # noqa: E402
@@ -83,7 +83,7 @@ def inspect_file(path: Path, records_path=""):
     if suffix in {".csv", ".tsv"}:
         fmt = "tsv" if suffix == ".tsv" else "csv"
         with path.open(encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f, delimiter="\t" if fmt == "tsv" else ",")
+            reader = csv.DictReader(f, delimiter="\t" if fmt == "tsv" else norm.detect_delimiter(f))
             rows = list(reader)
         fields = reader.fieldnames or []
         return {"format": fmt, "records_path": "", "fields": fields,
@@ -126,7 +126,7 @@ def read_file_page(path: Path, offset=0, limit=50, records_path=""):
         delimiter = "\t" if suffix == ".tsv" else ","
         rows = []
         with path.open(encoding="utf-8-sig", newline="") as stream:
-            reader = csv.DictReader(stream, delimiter=delimiter)
+            reader = csv.DictReader(stream, delimiter="\t" if suffix == ".tsv" else norm.detect_delimiter(stream))
             for index, row in enumerate(reader):
                 if index >= offset:
                     rows.append(row)

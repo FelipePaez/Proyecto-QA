@@ -20,7 +20,7 @@ from pathlib import Path
 from vector_store import ChromaVectorStore
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_NORMALIZED = ROOT.parent / "qa_dataset_project" / "resultados"
+DEFAULT_NORMALIZED = ROOT.parent / "normalizador" / "resultados"
 DEFAULT_OUTPUT = ROOT / "resultados"
 MODEL_DEFAULT = "text-embedding-3-small"
 DIMENSIONS_DEFAULT = 1536

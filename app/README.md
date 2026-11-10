@@ -6,7 +6,7 @@ El programa prepara características y ofrece entrenamiento supervisado local co
 
 ## Relación con el normalizador
 
-La carpeta predeterminada de entrada es qa_dataset_project/resultados/. Cada dataset debe tener una exportación en por_base/<nombre>.jsonl, además de contextos.jsonl y, cuando corresponda, parrafos.jsonl.
+La carpeta predeterminada de entrada es normalizador/resultados/. Cada dataset debe tener una exportación en por_base/<nombre>.jsonl, además de contextos.jsonl y, cuando corresponda, parrafos.jsonl.
 
 El lector de embeddings recibe estas tablas normalizadas y escribe resultados propios. No modifica los originales ni las exportaciones del normalizador. Si normalizaste los datos en otra ubicación, indica esa ruta con --normalized-dir.
 
@@ -14,7 +14,7 @@ En **Explorar bases** aparecen vistas con embeddings, bases normalizadas sin emb
 
 ## Normalizar desde la aplicación
 
-La pestaña **Normalizar bases** ejecuta `qa_dataset_project/normalizar_datasets.py` desde la interfaz. Puedes subir o arrastrar una base propia, elegir una fuente incorporada, una partición concreta o todas las bases integradas. La ejecución usa los originales que ya están en `qa_dataset_project/originales/`; la casilla de descarga es opcional y solo descarga archivos oficiales que falten.
+La pestaña **Normalizar bases** ejecuta `normalizador/normalizar_datasets.py` desde la interfaz. Puedes subir o arrastrar una base propia, elegir una fuente incorporada, una partición concreta o todas las bases integradas. La ejecución usa los originales que ya están en `normalizador/originales/`; la casilla de descarga es opcional y solo descarga archivos oficiales que falten.
 
 BoolQ se procesa como fuente adicional: necesita el JSONL y su configuración en el proyecto del normalizador. La opción **Todas las bases integradas** vuelve a procesar SQuAD train/dev, CMU, Mohler v1/v2 y ROARS en sus dos escalas; conserva fuentes adicionales como BoolQ que ya estén normalizadas.
 
@@ -26,7 +26,7 @@ Al normalizar un archivo, la exportación común también queda disponible en **
 
 En la misma pestaña puedes seleccionar o arrastrar un archivo CSV, TSV, JSON o JSONL de hasta 20 MB. La vista previa presenta una muestra, los campos detectados y su cobertura. Asigna pregunta y respuesta y ejecuta el informe de calidad antes de continuar; el informe estima cuántas respuestas se crearán, señala filas sin pregunta o respuesta, contexto vacío, calificaciones inválidas y duplicados, y permite descargar los hallazgos en CSV. Contexto, respuesta esperada, calificación e ID de origen son campos opcionales. Para JSON anidado puedes corregir la ruta de registros y usar una ruta relativa del campo, como `../../context`.
 
-Al normalizar, el archivo original se copia a `qa_dataset_project/originales/adicionales/` con un nombre derivado de un hash SHA-256 abreviado del archivo. El mapeo se guarda en `config_<nombre>.json`. Si vuelves a cargar el mismo archivo, se reconoce la misma versión y se mantienen los IDs; un archivo con contenido distinto se conserva como otra versión. El normalizador crea un registro estándar por cada respuesta, deriva IDs relacionados desde los identificadores y claves de origen, separa el texto del contexto en párrafos y actualiza `resultados/por_base/<nombre>.jsonl` y `.csv`, junto con las tablas compartidas de registros, contextos y párrafos y el manifiesto. Si se vuelve a usar un nombre existente, se reemplazan las filas normalizadas de esa base; la vista solicita confirmación antes de hacerlo.
+Al normalizar, el archivo original se copia a `normalizador/originales/adicionales/` con un nombre derivado de un hash SHA-256 abreviado del archivo. El mapeo se guarda en `config_<nombre>.json`. Si vuelves a cargar el mismo archivo, se reconoce la misma versión y se mantienen los IDs; un archivo con contenido distinto se conserva como otra versión. El normalizador crea un registro estándar por cada respuesta, deriva IDs relacionados desde los identificadores y claves de origen, separa el texto del contexto en párrafos y actualiza `resultados/por_base/<nombre>.jsonl` y `.csv`, junto con las tablas compartidas de registros, contextos y párrafos y el manifiesto. Si se vuelve a usar un nombre existente, se reemplazan las filas normalizadas de esa base; la vista solicita confirmación antes de hacerlo.
 
 Las filas sin pregunta o sin respuesta se omiten. Una calificación no numérica produce un error para que se corrija el mapeo o el archivo. La vista informa cuántas filas quedaron normalizadas y dónde se guardó el original.
 
@@ -49,7 +49,7 @@ Las preguntas, textos de respuesta y párrafos de contexto que aún no tengan ve
 
 ## Generar las vistas
 
-Desde una terminal abierta en qa_embedding_features, genera una vista para una sola base:
+Desde una terminal abierta en app, genera una vista para una sola base:
 
 ~~~powershell
 .\.venv\Scripts\python.exe preparar_vistas.py --dataset roars_2class --api-key-file "C:\ruta\KEY.txt"
@@ -67,7 +67,7 @@ Para procesar todas las exportaciones normalizadas, usa --dataset all. Esta opci
 Si los resultados normalizados no están en la ubicación predeterminada, puedes indicar la carpeta del proyecto normalizador o directamente resultados/:
 
 ~~~powershell
-.\.venv\Scripts\python.exe preparar_vistas.py --normalized-dir "C:\datos\qa_dataset_project\resultados" --dataset squad2_train --api-key-file "C:\ruta\KEY.txt"
+.\.venv\Scripts\python.exe preparar_vistas.py --normalized-dir "C:\datos\normalizador\resultados" --dataset squad2_train --api-key-file "C:\ruta\KEY.txt"
 ~~~
 
 Los embeddings se solicitan por lotes. Antes de enviar texto, el generador comprueba si su embedding_id ya existe en ChromaDB. Al repetir una ejecución con el mismo modelo y dimensiones, reutiliza los vectores disponibles y solicita solamente los que falten.
@@ -188,7 +188,7 @@ Abre **Preparar datos de entrenamiento** para importar una fuente directamente:
 6. Elige modelo, dimensión y archivo de clave si no está configurado. Pulsa **Normalizar y calcular**.
 7. Revisa los resultados y selecciona los bloques o campos que quieres exportar a JSON, JSONL o CSV. La opción de incluir vectores agrega todos los números del vector y puede aumentar mucho el archivo.
 
-Esta importación genera su configuración y archivos normalizados bajo resultados/importaciones/<id>/, la vista bajo resultados/<nombre>/ y sus vectores en ChromaDB. No agrega automáticamente el archivo a qa_dataset_project/resultados/.
+Esta importación genera su configuración y archivos normalizados bajo resultados/importaciones/<id>/, la vista bajo resultados/<nombre>/ y sus vectores en ChromaDB. No agrega automáticamente el archivo a normalizador/resultados/.
 
 El nombre debe ser nuevo para conservar las vistas existentes. Para quitar una vista, selecciónala y pulsa **Eliminar base**. La aplicación pide confirmación; al confirmar elimina la vista y sus exportaciones, y borra el archivo de importación local si ninguna otra vista lo comparte. Los archivos fuente y resultados normalizados del proyecto normalizador permanecen. ChromaDB conserva los vectores compartidos, que podrán reutilizarse si se procesa otra vez la base.
 

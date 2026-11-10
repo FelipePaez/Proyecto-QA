@@ -294,7 +294,8 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
         r2 = float(r2_score(y_test, pred)) if len(y_test) > 1 else None
         metrics = {"mae": float(mean_absolute_error(y_test, pred)),
                    "rmse": float(math.sqrt(mean_squared_error(y_test, pred))),
-                   "r2": r2 if r2 is not None and math.isfinite(r2) else None}
+                   "r2": r2 if r2 is not None and math.isfinite(r2) else None,
+                   "pearson": float(np.corrcoef(y_test, pred)[0, 1]) if len(y_test) > 1 and np.std(y_test) > 0 and np.std(pred) > 0 else None}
     else:
         labels = np.unique(y)
         metrics = {"accuracy": float(accuracy_score(y_test, pred)),

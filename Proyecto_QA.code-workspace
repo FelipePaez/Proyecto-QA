@@ -1,7 +1,7 @@
 {
   "folders": [
-    { "name": "Normalización", "path": "qa_dataset_project" },
-    { "name": "Embeddings y vista", "path": "qa_embedding_features" }
+    { "name": "Normalización", "path": "normalizador" },
+    { "name": "Embeddings y vista", "path": "app" }
   ],
   "settings": {
     "files.encoding": "utf8",

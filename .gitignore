@@ -12,16 +12,16 @@ __pycache__/
 **/*key*.txt
 
 # Datasets originales: se descargan bajo demanda o los aporta el usuario
-/qa_dataset_project/originales/*
-!/qa_dataset_project/originales/.gitkeep
+/normalizador/originales/*
+!/normalizador/originales/.gitkeep
 
 # Datos generados, embeddings, bases vectoriales, cargas y archivos temporales
-/qa_dataset_project/resultados/
-/qa_dataset_project/trabajo/
-/qa_embedding_features/resultados/
-/qa_embedding_features/uploads/
-/qa_dataset_project/demo/salida_demo.json
-/qa_dataset_project/demo/respuestas.csv
+/normalizador/resultados/
+/normalizador/trabajo/
+/app/resultados/
+/app/uploads/
+/normalizador/demo/salida_demo.json
+/normalizador/demo/respuestas.csv
 
 # Copias históricas locales
 /_archivo_anterior/

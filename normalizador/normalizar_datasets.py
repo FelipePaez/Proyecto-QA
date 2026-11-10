@@ -432,13 +432,23 @@ def json_relative(root, current_path: tuple, selector: str):
     return values if "*" in pieces else values[0]
 
 
+def detect_delimiter(stream):
+    position = stream.tell()
+    sample = stream.read(65536)
+    stream.seek(position)
+    try:
+        return csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
+    except csv.Error:
+        return ","
+
+
 def read_custom_rows(input_path: Path, config: dict):
     fmt = config.get("format", "auto").lower()
     if fmt == "auto":
         fmt = {".csv": "csv", ".tsv": "tsv", ".jsonl": "jsonl", ".ndjson": "jsonl"}.get(input_path.suffix.lower(), "json")
     if fmt in ("csv", "tsv"):
-        delimiter = config.get("delimiter", "\t" if fmt == "tsv" else ",")
         with input_path.open("r", encoding=config.get("encoding", "utf-8-sig"), newline="") as handle:
+            delimiter = config.get("delimiter") or ("\t" if fmt == "tsv" else detect_delimiter(handle))
             for line_no, value in enumerate(csv.DictReader(handle, delimiter=delimiter), start=2):
                 yield value, (None, ()), line_no
         return
@@ -499,7 +509,7 @@ def load_custom(input_path: Path, config_path: Path) -> tuple[list[dict], dict]:
         score = values.get("score")
         if score is not None and str(score).strip() != "":
             try:
-                score = float(score)
+                score = float(str(score).strip().replace(",", "."))
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"Puntuación inválida en registro {line_no}: {score!r}") from exc
         else:

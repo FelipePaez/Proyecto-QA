@@ -1,0 +1,16 @@
+{
+  "dataset": "final_parametros_contextualizado_pruebas_coma",
+  "format": "csv",
+  "records_path": "*",
+  "fields": {
+    "question_text": "pregunta",
+    "answer_text": "student_answer",
+    "context_text": "contexto_chroma",
+    "reference_answer": "Gs",
+    "score": "score_me"
+  },
+  "keys": {
+    "source_id": "rid"
+  },
+  "context_kind": "custom_context"
+}

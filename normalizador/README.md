@@ -1,6 +1,6 @@
 # Normalización de datasets QA
 
-Este componente transforma archivos de preguntas y respuestas de distintas fuentes a un esquema común. Su salida es la entrada del proyecto qa_embedding_features.
+Este componente transforma archivos de preguntas y respuestas de distintas fuentes a un esquema común. Su salida es la entrada del proyecto app.
 
 El normalizador no depende de OpenAI ni de una conexión a Internet para trabajar con los originales que ya están en la carpeta del proyecto. Usa Python 3.10 o superior y la biblioteca estándar.
 
@@ -54,7 +54,7 @@ Los datasets SQuAD, CMU, Mohler y ROARS tienen lectores incluidos en el normaliz
 
 ## Ejecutar desde VS Code o PowerShell
 
-Abre esta carpeta en VS Code o abre Proyecto_QA.code-workspace para trabajar con los dos componentes. En una terminal cuya carpeta actual sea qa_dataset_project, procesa todos los datasets integrados:
+Abre esta carpeta en VS Code o abre Proyecto_QA.code-workspace para trabajar con los dos componentes. En una terminal cuya carpeta actual sea normalizador, procesa todos los datasets integrados:
 
 ~~~powershell
 python normalizar_datasets.py --dataset all
