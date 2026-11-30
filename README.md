@@ -171,6 +171,7 @@ Proyecto-QA/
 
 ## Ayuda y documentación
 
+- [Guía completa paso a paso para principiantes](GUIA_COMPLETA.md)
 - [Normalizador: formatos, IDs, configuración y búsqueda](normalizador/README.md)
 - [Embeddings, similitudes y explorador](app/README.md)
 - [Ejemplos de vectores](app/ejemplos/README.md)

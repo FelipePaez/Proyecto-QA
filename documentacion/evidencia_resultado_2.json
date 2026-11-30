@@ -1,0 +1,480 @@
+{
+  "dataset_count": 10,
+  "datasets": {
+    "boolq_dev": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": {
+        "context_kind": "wikipedia_passage",
+        "dataset": "boolq_dev",
+        "fields": {
+          "answer_text": "answer",
+          "context_text": "passage",
+          "question_text": "question"
+        },
+        "format": "jsonl",
+        "keys": {
+          "context_id": "passage"
+        },
+        "source_url": "https://huggingface.co/datasets/google/boolq"
+      },
+      "dataset": "boolq_dev",
+      "exports": {
+        "csv": {
+          "file": "por_base/boolq_dev.csv",
+          "sha256": "cd3168e1d57273df3d780462a4562fc083b3dab01e7c8173e4cb3f7f2d8290e7"
+        },
+        "jsonl": {
+          "file": "por_base/boolq_dev.jsonl",
+          "sha256": "258253a0bfb4b27e4035dc4fdc76dad09c677657cf9c7411b3ccde682679251f"
+        }
+      },
+      "partition": "dev",
+      "quality": {
+        "counts": {
+          "duplicate_question_answer": 0,
+          "duplicate_source_ids": 0,
+          "duplicates_removed": 0,
+          "empty_context": 0,
+          "html_cleaned_fields": 0,
+          "invalid_answer_items": 0,
+          "invalid_score": 0,
+          "malformed_rows": 0,
+          "missing_answer": 0,
+          "missing_question": 0,
+          "missing_score": 0,
+          "output_answers": 3270,
+          "source_records": 3270,
+          "usable_records": 3270
+        }
+      },
+      "records": 3270,
+      "schema_version": "1.1",
+      "sources": {
+        "boolq_dev.jsonl": "dbad2984e58eaa2184b6d0acfe2e94a73b9868381046255d6be6c3bed9088b68"
+      },
+      "version_sha256": "39dcdbd3425a9e38ac588ba7ad8c91fd477eef6d068ea0ba2c32cc90a57fa6c2",
+      "with_score": 0,
+      "without_answer": 0,
+      "without_score": 3270
+    },
+    "boolq_train": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": {
+        "context_kind": "wikipedia_passage",
+        "dataset": "boolq_train",
+        "fields": {
+          "answer_text": "answer",
+          "context_text": "passage",
+          "question_text": "question"
+        },
+        "format": "jsonl",
+        "keys": {
+          "context_id": "passage"
+        },
+        "source_url": "https://huggingface.co/datasets/google/boolq"
+      },
+      "dataset": "boolq_train",
+      "exports": {
+        "csv": {
+          "file": "por_base/boolq_train.csv",
+          "sha256": "93849b3aa5210e4088e3fcea73bac9a9960516895276e5bbc067c467021f4f16"
+        },
+        "jsonl": {
+          "file": "por_base/boolq_train.jsonl",
+          "sha256": "63da467f1fb798a650a585845ed5a428096e16852572b6cb9ad24f22499481c3"
+        }
+      },
+      "partition": "train",
+      "quality": {
+        "counts": {
+          "duplicate_question_answer": 0,
+          "duplicate_source_ids": 0,
+          "duplicates_removed": 0,
+          "empty_context": 0,
+          "html_cleaned_fields": 0,
+          "invalid_answer_items": 0,
+          "invalid_score": 0,
+          "malformed_rows": 0,
+          "missing_answer": 0,
+          "missing_question": 0,
+          "missing_score": 0,
+          "output_answers": 9427,
+          "source_records": 9427,
+          "usable_records": 9427
+        }
+      },
+      "records": 9427,
+      "schema_version": "1.1",
+      "sources": {
+        "boolq_train.jsonl": "a571c7ee84d7a5d954fe97d7528dd5c49fc6e7d1f50fbf9d351ae558bf65cad4"
+      },
+      "version_sha256": "4c9d3abd94404aff9816e8a9e0842d44527c66f9c5b3e82f3f3d87af0c488afa",
+      "with_score": 0,
+      "without_answer": 0,
+      "without_score": 9427
+    },
+    "cmu_qa_v1.2": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": null,
+      "dataset": "cmu_qa_v1.2",
+      "exports": {
+        "csv": {
+          "file": "por_base/cmu_qa_v1.2.csv",
+          "sha256": "c29ab06664304fe0d1e401b12613ff614037ff5e428a7d07897c7c48fb65f35b"
+        },
+        "jsonl": {
+          "file": "por_base/cmu_qa_v1.2.jsonl",
+          "sha256": "281a3761f45bd8141a5606c7a38e5a962c7c224638fa8cb3444a5896559034d8"
+        }
+      },
+      "partition": null,
+      "quality": null,
+      "records": 3975,
+      "schema_version": "1.1",
+      "sources": {
+        "cmu_qa_v1.2.tar.gz": "e22f347a5eb219613cd88ad92b64f2feacbd4d3583752dd914c1e85c9d7bce17"
+      },
+      "version_sha256": "9fa4b1917f95218e3c2ff95018a6db26449d5af005caa708025b7b75c2bb8c3c",
+      "with_score": 0,
+      "without_answer": 0,
+      "without_score": 3975
+    },
+    "final_parametros_contextualizado_pruebas_coma": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": {
+        "context_kind": "custom_context",
+        "dataset": "final_parametros_contextualizado_pruebas_coma",
+        "fields": {
+          "answer_text": "student_answer",
+          "context_text": "contexto_chroma",
+          "question_text": "pregunta",
+          "reference_answer": "Gs",
+          "score": "score_me"
+        },
+        "format": "csv",
+        "keys": {
+          "source_id": "rid"
+        },
+        "records_path": "*"
+      },
+      "dataset": "final_parametros_contextualizado_pruebas_coma",
+      "exports": {
+        "csv": {
+          "file": "por_base/final_parametros_contextualizado_pruebas_coma.csv",
+          "sha256": "83a4993dd33fdc6736cccd85b0433b7e424e16738311c368cfeb24396cb9c2c3"
+        },
+        "jsonl": {
+          "file": "por_base/final_parametros_contextualizado_pruebas_coma.jsonl",
+          "sha256": "043ee07ffc71327425925fae0250b25bf873c074282234cbab1db14fd817bad7"
+        }
+      },
+      "partition": null,
+      "quality": {
+        "counts": {
+          "duplicate_question_answer": 93,
+          "duplicate_source_ids": 0,
+          "duplicates_removed": 0,
+          "empty_context": 0,
+          "html_cleaned_fields": 1151,
+          "invalid_answer_items": 0,
+          "invalid_score": 0,
+          "malformed_rows": 0,
+          "missing_answer": 0,
+          "missing_question": 0,
+          "missing_score": 1,
+          "output_answers": 2207,
+          "source_records": 2207,
+          "usable_records": 2207
+        }
+      },
+      "records": 2207,
+      "schema_version": "1.1",
+      "sources": {
+        "final_parametros_contextualizado_pruebas_coma_75da21fa2dab.csv": "75da21fa2dab36a3d540d01c75ee60e3e1782d8b79a132e7458d7e4cfdeaf2f7"
+      },
+      "version_sha256": "1fe7867a89d1e0935edf0cb76e48c3a5f78a460a8341817698b060b6f3aec156",
+      "with_score": 2206,
+      "without_answer": 0,
+      "without_score": 1
+    },
+    "mohler_v1.0": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": null,
+      "dataset": "mohler_v1.0",
+      "exports": {
+        "csv": {
+          "file": "por_base/mohler_v1.0.csv",
+          "sha256": "63ce83cf9ec7bd05851a7239bd791d48d9befbc1126fef6c4712154a9dc7c4fa"
+        },
+        "jsonl": {
+          "file": "por_base/mohler_v1.0.jsonl",
+          "sha256": "e62a9d78279f714ff84c928747b707eec661f07c034fa12cf40871f66288856c"
+        }
+      },
+      "partition": null,
+      "quality": null,
+      "records": 630,
+      "schema_version": "1.1",
+      "sources": {
+        "mohler_short_answer_v1.0.tar.gz": "92e918d9b3705c3a5a621963d277601f5db5190edb7a79628870f0092bfa6ef5"
+      },
+      "version_sha256": "d6e94ddcb1f3a423d2e8194ac72b2e6901e650389e9e138f925d59b92270129e",
+      "with_score": 630,
+      "without_answer": 0,
+      "without_score": 0
+    },
+    "mohler_v2.0": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": null,
+      "dataset": "mohler_v2.0",
+      "exports": {
+        "csv": {
+          "file": "por_base/mohler_v2.0.csv",
+          "sha256": "e7a6ad7e47a541fb9c1f89a8c69550f0685d68583b008cac18c6435bcb09d0ed"
+        },
+        "jsonl": {
+          "file": "por_base/mohler_v2.0.jsonl",
+          "sha256": "7f2ca559e0635d4274b8961343966ae791cf5248ba47d4bae9631fc06fc0bc47"
+        }
+      },
+      "partition": null,
+      "quality": null,
+      "records": 2273,
+      "schema_version": "1.1",
+      "sources": {
+        "mohler_short_answer_v2.0.zip": "5abee7ee804a2c5ae802b226230fb14c5bdb894f0f33bab6e20b4e7f1ed89247"
+      },
+      "version_sha256": "a34f9a2c0c6d4dfa7a73db6df42a5dbbae90fabe3638d5b880c734a61e9bd2ac",
+      "with_score": 2273,
+      "without_answer": 0,
+      "without_score": 0
+    },
+    "roars_2class": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74",
+        "preparar_roars.py": "807ab969dbfd72d79bb59adaa06c9487e63f61223d1844536947c92c69784fee"
+      },
+      "config": {
+        "context_kind": "reading_comprehension_relevant_passage",
+        "dataset": "roars_2class",
+        "encoding": "utf-8-sig",
+        "fields": {
+          "answer_text": "student_answer",
+          "context_text": "passage_text",
+          "question_text": "question_text",
+          "score": "2class_human_groundtruth"
+        },
+        "format": "csv",
+        "keys": {
+          "answer_id": "source_record_id",
+          "context_id": "passage_text",
+          "question_id": "question_source_id",
+          "source_id": "source_record_id"
+        },
+        "score_scale": "0..1 (2-class human ground truth)",
+        "source_url": "https://github.com/owenhenkel/ROARS-dataset"
+      },
+      "dataset": "roars_2class",
+      "exports": {
+        "csv": {
+          "file": "por_base/roars_2class.csv",
+          "sha256": "0446668d2d481d0180d2b69aaac2953ddb2b9359de53b71888c1c8bde288b8de"
+        },
+        "jsonl": {
+          "file": "por_base/roars_2class.jsonl",
+          "sha256": "3acec74dc528d2c5b7ce598ab9bed615a6aa654847e274662a952d5700f14820"
+        }
+      },
+      "partition": null,
+      "quality": {
+        "counts": {
+          "duplicate_question_answer": 231,
+          "duplicate_source_ids": 0,
+          "duplicates_removed": 0,
+          "empty_context": 0,
+          "html_cleaned_fields": 0,
+          "invalid_answer_items": 0,
+          "invalid_score": 0,
+          "malformed_rows": 0,
+          "missing_answer": 0,
+          "missing_question": 0,
+          "missing_score": 0,
+          "output_answers": 981,
+          "source_records": 981,
+          "usable_records": 981
+        },
+        "preprocessing": {
+          "kept": 981,
+          "skipped": 87
+        }
+      },
+      "records": 981,
+      "schema_version": "1.1",
+      "sources": {
+        "derivado/ROARS_answered.csv": "54628034925898cd9a12907c8240d8ef890703a0e03e2bed17c697143503a0dd",
+        "roars_dataset/ROARS.csv": "981f505e9551afdf2868fb4a82cc84dec30ca7a0d5d31c36bb61b116b225e107",
+        "roars_dataset/ROARS_datadictionary.csv": "48645108a6cc4f8723b87e8d626624ac85bfdda2398aebe13b5a10daaa94c89f"
+      },
+      "version_sha256": "381c2b82dacb3377009c3506ec51b0595352ecff79a03208bd20de55865b4925",
+      "with_score": 981,
+      "without_answer": 0,
+      "without_score": 0
+    },
+    "roars_3class": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74",
+        "preparar_roars.py": "807ab969dbfd72d79bb59adaa06c9487e63f61223d1844536947c92c69784fee"
+      },
+      "config": {
+        "context_kind": "reading_comprehension_relevant_passage",
+        "dataset": "roars_3class",
+        "encoding": "utf-8-sig",
+        "fields": {
+          "answer_text": "student_answer",
+          "context_text": "passage_text",
+          "question_text": "question_text",
+          "score": "3class_human_groundtruth"
+        },
+        "format": "csv",
+        "keys": {
+          "answer_id": "source_record_id",
+          "context_id": "passage_text",
+          "question_id": "question_source_id",
+          "source_id": "source_record_id"
+        },
+        "score_scale": "0..2 (3-class human ground truth)",
+        "source_url": "https://github.com/owenhenkel/ROARS-dataset"
+      },
+      "dataset": "roars_3class",
+      "exports": {
+        "csv": {
+          "file": "por_base/roars_3class.csv",
+          "sha256": "04d57d1016ebc6af3f1c38e5a8070ce1c776cf0b8cf2ae65b585e60c8fca4f46"
+        },
+        "jsonl": {
+          "file": "por_base/roars_3class.jsonl",
+          "sha256": "f3db8ad020bf4ecff43de5f462303e24b4a56105162629575ea739733f8c335a"
+        }
+      },
+      "partition": null,
+      "quality": {
+        "counts": {
+          "duplicate_question_answer": 231,
+          "duplicate_source_ids": 0,
+          "duplicates_removed": 0,
+          "empty_context": 0,
+          "html_cleaned_fields": 0,
+          "invalid_answer_items": 0,
+          "invalid_score": 0,
+          "malformed_rows": 0,
+          "missing_answer": 0,
+          "missing_question": 0,
+          "missing_score": 0,
+          "output_answers": 981,
+          "source_records": 981,
+          "usable_records": 981
+        },
+        "preprocessing": {
+          "kept": 981,
+          "skipped": 87
+        }
+      },
+      "records": 981,
+      "schema_version": "1.1",
+      "sources": {
+        "derivado/ROARS_answered.csv": "54628034925898cd9a12907c8240d8ef890703a0e03e2bed17c697143503a0dd",
+        "roars_dataset/ROARS.csv": "981f505e9551afdf2868fb4a82cc84dec30ca7a0d5d31c36bb61b116b225e107",
+        "roars_dataset/ROARS_datadictionary.csv": "48645108a6cc4f8723b87e8d626624ac85bfdda2398aebe13b5a10daaa94c89f"
+      },
+      "version_sha256": "a648b3eaf1fbb900991f0eb6be00b2139d0e20e6e7458156003baedb414d46e5",
+      "with_score": 981,
+      "without_answer": 0,
+      "without_score": 0
+    },
+    "squad2_dev": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": null,
+      "dataset": "squad2_dev",
+      "exports": {
+        "csv": {
+          "file": "por_base/squad2_dev.csv",
+          "sha256": "a0723c58d97330386a37a7795109054b42783c922dbce9f1e3d6925a0473d553"
+        },
+        "jsonl": {
+          "file": "por_base/squad2_dev.jsonl",
+          "sha256": "9ec80a73d90ea675a2b5867f9a6cda787443cc220342d31a8e396a8759ea17aa"
+        }
+      },
+      "partition": "dev",
+      "quality": null,
+      "records": 26247,
+      "schema_version": "1.1",
+      "sources": {
+        "squad2_dev.json": "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"
+      },
+      "version_sha256": "59f220b9362cfc64c191b89e69a3e636ea109a8dfc3fb88a0b64556f2685bc54",
+      "with_score": 0,
+      "without_answer": 5945,
+      "without_score": 26247
+    },
+    "squad2_train": {
+      "code_sha256": {
+        "normalizar_datasets.py": "fbbb30dd283ae5425cf821f97885d13745cfaf9b280b4a1af0ecafe5b9aebd74"
+      },
+      "config": null,
+      "dataset": "squad2_train",
+      "exports": {
+        "csv": {
+          "file": "por_base/squad2_train.csv",
+          "sha256": "0d9bea2d800dfde125359fb5e352c1b48af28a272992adcbd5049c5823666b5b"
+        },
+        "jsonl": {
+          "file": "por_base/squad2_train.jsonl",
+          "sha256": "785569c353da319c279339dcd73091347155d580db7f650ef036011893a868b4"
+        }
+      },
+      "partition": "train",
+      "quality": null,
+      "records": 130319,
+      "schema_version": "1.1",
+      "sources": {
+        "squad2_train.json": "68dcfbb971bd3e96d5b46c7177b16c1a4e7d4bdef19fb204502738552dede002"
+      },
+      "version_sha256": "19260e2b2c051cc1cea0efd9c052b9a39dff3cfb0ff6d88ecad1715c607022c8",
+      "with_score": 0,
+      "without_answer": 43498,
+      "without_score": 130319
+    }
+  },
+  "record_count": 180310,
+  "views_overlap": {
+    "equal_multisets": true,
+    "fields": [
+      "question",
+      "candidate_answer",
+      "reference_answer",
+      "score"
+    ],
+    "left": "prueba_parametrizada",
+    "left_only": 0,
+    "left_records": 2207,
+    "matching_records": 2207,
+    "right": "final_parametros_contextualizado_pruebas_coma_75da21fa2dab",
+    "right_only": 0,
+    "right_records": 2207
+  }
+}
