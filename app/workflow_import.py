@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
 import re
 import sys
@@ -156,7 +155,8 @@ def write_normalized(input_path: Path, config: dict, destination: Path):
     destination.mkdir(parents=True, exist_ok=True)
     config_path = destination / "config.json"
     config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    rows, contexts = norm.load_custom(input_path, config_path)
+    quality = {}
+    rows, contexts = norm.load_custom(input_path, config_path, quality)
     if not rows:
         raise ValueError("No se encontraron filas con pregunta y respuesta. Revisa el mapeo de campos.")
     per_base = destination / "por_base"
@@ -174,8 +174,13 @@ def write_normalized(input_path: Path, config: dict, destination: Path):
                         "paragraph_text": paragraph, "dataset": dataset,
                         "source_file": ctx.get("source_file"), "source_url": ctx.get("source_url")}
                 f.write(json.dumps(item, ensure_ascii=False, separators=(",", ":")) + "\n")
+    validation = norm.validate(rows, contexts)
+    digest = norm.file_sha256(input_path)
+    exports = {"jsonl": f"por_base/{dataset}.jsonl", "contexts": "contextos.jsonl", "paragraphs": "parrafos.jsonl"}
     manifest = {"dataset": dataset, "records": len(rows), "contexts": len(contexts),
-                "input_sha256": hashlib.sha256(input_path.read_bytes()).hexdigest(), "config": config}
+                "input_sha256": digest, "config": config, "validation": validation,
+                "dataset_version": norm.dataset_version(dataset, {input_path.name: digest}, config,
+                                                        exports, destination, len(rows), quality, (Path(__file__),))}
     (destination / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return len(rows)
 

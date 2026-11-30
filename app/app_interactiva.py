@@ -74,27 +74,26 @@ body{background:#f4f7fb;color:#172b3f}header{background:radial-gradient(ellipse 
 .state-normalized{background:#e8f5ee;color:#246447}.state-direct{background:#fff3e3;color:#865613}.state-original{background:#eef2f6;color:#536879}.drop-zone{display:grid;place-items:center;min-height:130px;border:2px dashed #a9bfce;border-radius:14px;background:#f7fafc;text-align:center;color:#496579;cursor:pointer;padding:20px;transition:.15s}.drop-zone:hover,.drop-zone.dragover{border-color:#1769aa;background:#edf6fb}.drop-zone strong{display:block;color:#173e59;font-size:15px;margin-bottom:6px}.norm-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.norm-map{border:1px solid #dfe8ef;border-radius:11px;padding:12px;background:#fbfcfd}.norm-map label{color:#173e59}.norm-map select,.norm-map input{margin-top:6px}.norm-help{font-size:12px;line-height:1.5;color:#62788a;margin:4px 0 10px}
 .delete-backdrop{position:fixed;inset:0;z-index:30;background:#102b468c;display:grid;place-items:center;padding:18px}.delete-dialog{width:min(520px,100%);box-sizing:border-box;background:#fff;border-radius:16px;padding:24px;box-shadow:0 20px 70px #102b4655}.delete-dialog h2{margin:0 0 10px;color:#173e59}.delete-dialog p{line-height:1.55;color:#526779}.delete-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.delete-actions button{min-width:105px}[hidden]{display:none!important}
 .header-inner{max-width:1460px;margin:auto}.eyebrow{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid #ffffff33;border-radius:999px;background:#ffffff12;color:#d7f1f4;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.eyebrow::before{content:'';width:7px;height:7px;border-radius:50%;background:#7fd2bd;box-shadow:0 0 0 4px #7fd2bd22}.header-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.header-meta span{padding:6px 10px;border-radius:8px;background:#ffffff12;color:#d7e9f2;font-size:12px}.tabs{display:flex;align-items:center;justify-content:space-between;gap:16px}.tabs .summary{gap:6px}.tab-description{margin:0;color:#607386;font-size:12px;line-height:1.45;max-width:430px}.section-heading{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:17px}.section-heading h2,.section-heading h3{margin:0}.section-heading p{margin:5px 0 0;max-width:730px}.help-card{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border:1px solid #d8e8f2;border-left:4px solid #2581a8;border-radius:10px;background:#f4faff;color:#385c73;font-size:13px;line-height:1.55}.help-card strong{color:#173e59}.status-box{display:flex;align-items:flex-start;gap:10px;margin:12px 0 0;padding:12px 13px;border-radius:10px;line-height:1.45}.status-box::before{font-weight:800;line-height:1.4}.status-box.error{background:#fff3f3;border:1px solid #f0caca;color:#852727}.status-box.error::before{content:'!';display:grid;place-items:center;min-width:18px;height:18px;border-radius:50%;background:#b53c3c;color:#fff}.status-box.success{background:#eef9f3;border:1px solid #ccebd8;color:#276444}.status-box.success::before{content:'✓';font-size:15px}.status-box details{margin-top:6px}.status-box summary{cursor:pointer;font-weight:700}.status-box code{font-size:11px;overflow-wrap:anywhere}.status-box .status-copy{min-width:0}.status-box .status-copy p{margin:0}.status-box .status-copy p+p{margin-top:4px}.app-notice{position:fixed;right:22px;bottom:22px;z-index:45;width:min(440px,calc(100vw - 32px));padding:15px 17px;border-radius:13px;background:#173e59;color:#fff;box-shadow:0 16px 45px #102b4655;transform:translateY(130%);opacity:0;transition:.25s;pointer-events:none}.app-notice.show{transform:translateY(0);opacity:1}.app-notice.error{background:#8a3030}.app-notice strong{display:block;margin-bottom:3px}.app-notice span{font-size:13px;color:#e2edf4}.panel h2{font-size:22px}.panel h3{font-size:16px}.filters>div{min-width:0}.filters label{color:#365167}.filters input:focus,.filters select:focus,button:focus-visible{outline:3px solid #77bdda66;outline-offset:2px;border-color:#2879a5}button{box-shadow:0 1px 1px #102b461a;transition:background .15s,transform .15s,box-shadow .15s}button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px #102b4620}button:disabled{cursor:not-allowed;opacity:.55}.table-wrap{border:1px solid #e8eef3;border-radius:10px}th{color:#365167;font-size:12px;text-transform:uppercase;letter-spacing:.025em}tr:hover td{background:#f8fbfd}@media(max-width:900px){.tabs{align-items:flex-start;flex-direction:column}.tab-description{max-width:none}}@media(max-width:650px){.header-meta{display:none}.section-heading{display:block}.app-notice{right:12px;bottom:12px}}
-/* Frutiger Aero: aqua glass, soft highlights and brushed-metal controls. */
-:root{color:#14334a;background:#e7f4f7;--aero-ink:#14334a;--aero-muted:#567486;--aero-glass:rgba(255,255,255,.74);--aero-metal:#b7cbd4}
-body{min-height:100vh;background:radial-gradient(ellipse at 8% 16%,#fff 0,transparent 27%),radial-gradient(ellipse at 88% 35%,#bde8e2 0,transparent 31%),linear-gradient(145deg,#e7f5fb 0%,#d8ecf1 48%,#eff6f7 100%);background-attachment:fixed;color:#14334a}
-header{position:relative;overflow:hidden;background:radial-gradient(ellipse at 82% 0%,#69d2c399 0,transparent 38%),linear-gradient(120deg,#09344ef2,#126f89e8 55%,#148b83dc);border-bottom:1px solid #ffffff70;box-shadow:0 14px 40px #16496126}
-.panel{background:rgba(255,255,255,.72);border-color:#ffffffd9;box-shadow:0 12px 34px #27526814,inset 0 1px 0 #ffffffed;backdrop-filter:blur(18px) saturate(140%)}
-.tabs{background:#effbface;border-color:#ffffffed;box-shadow:0 8px 24px #1b56621b,inset 0 1px 0 #fff;backdrop-filter:blur(20px) saturate(155%)}
-.tabs button.active,button:not(.secondary):not(.danger){background:linear-gradient(180deg,#39a7bd,#147495 58%,#0c6483);border:1px solid #ffffff70;box-shadow:0 4px 10px #145c7830,inset 0 1px 0 #ffffff66;text-shadow:0 1px #164b61}
-.secondary{background:linear-gradient(180deg,#ffffffed,#dbeaf0);border:1px solid #b5cad4;color:#27556c;text-shadow:none;box-shadow:0 2px 5px #25546b12,inset 0 1px 0 #fff}
-.danger{background:linear-gradient(180deg,#e07776,#b44347 60%,#8e333b);border:1px solid #ffffff70}
-.tabs button.active{background:linear-gradient(180deg,#35a9bb,#11728d 60%,#0c5c79)}
-.kpi{background:linear-gradient(145deg,#ffffffdd,#e7f3f5d4);border-color:#ffffff;box-shadow:inset 0 1px 0 #fff,0 5px 14px #25546b0c}
-.chart-track,.bar{background:#dce9ec;border:1px solid #ffffff;box-shadow:inset 0 1px 2px #264c5c18}
-.chart-fill,.fill{background:linear-gradient(90deg,#49c5c3,#19a887,#8bdcbe);box-shadow:inset 0 1px 0 #ffffff88}
-.step{background:#ffffff94;border:1px solid #ffffff;box-shadow:inset 0 1px 0 #fff}
-.step.current{background:linear-gradient(145deg,#e5f9f6,#c9ece9);border-color:#bde9e5}
-.callout{background:linear-gradient(135deg,#f2fcf9ed,#dff4f0df);border-color:#c8ebe2;box-shadow:inset 0 1px 0 #ffffffd9}
-input[type=text],input[type=number],input[type=search],select{border-color:#b7cbd4;background:linear-gradient(180deg,#ffffffed,#f1f7f9df);box-shadow:inset 0 1px 2px #15364c0c,0 1px 0 #ffffffb8}
-input:focus,select:focus{outline:3px solid #69c8cf55;border-color:#319bad}
-.table-wrap{border-color:#d9e7eb}th{background:linear-gradient(180deg,#f7fcfdf5,#e7f1f4f5)}tr:hover td{background:#eff9f8}
-.drop-zone{border-color:#91bac5;background:linear-gradient(145deg,#ffffffc7,#e2f2f3bd)}
-@media(prefers-reduced-transparency:reduce){.panel,.tabs{backdrop-filter:none;background:#f5fbfc}}
+/* Interfaz sobria inspirada en el lenguaje visual de macOS. */
+:root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#1d1d1f;background:#f5f5f7;--ui-blue:#0071e3;--ui-blue-hover:#0077ed;--ui-text:#1d1d1f;--ui-muted:#6e6e73;--ui-line:#d2d2d7;--ui-surface:rgba(255,255,255,.88)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{min-height:100vh;background:linear-gradient(180deg,#fafafa 0,#f5f5f7 260px,#f5f5f7 100%);color:var(--ui-text);font-weight:400;-webkit-font-smoothing:antialiased}
+header{position:relative;overflow:hidden;padding:46px max(5vw,calc((100vw - 1460px)/2)) 42px;background:linear-gradient(145deg,#111214,#25262a);border-bottom:1px solid #000;box-shadow:none}
+header::after{content:"";position:absolute;width:520px;height:520px;right:-120px;top:-330px;border-radius:50%;background:radial-gradient(circle,#2997ff55 0,transparent 68%);pointer-events:none}
+header h1{position:relative;font-size:clamp(32px,4vw,48px);line-height:1.05;letter-spacing:-.035em;font-weight:650;color:#f5f5f7}header p{position:relative;color:#b8b8bd;font-size:16px;max-width:720px}.header-inner{position:relative;z-index:1}.eyebrow{border:0;background:#ffffff12;color:#f5f5f7;font-size:11px;letter-spacing:.09em}.eyebrow::before{background:#2997ff;box-shadow:0 0 0 4px #2997ff25}.header-meta span{background:#ffffff0d;border:1px solid #ffffff17;color:#c7c7cc;border-radius:999px;padding:7px 11px}
+.wrap{max-width:1460px;margin:28px auto 60px;padding:0 24px}.panel{background:var(--ui-surface);border:1px solid #dedee3;border-radius:20px;padding:24px;margin-bottom:18px;box-shadow:0 1px 2px #00000008,0 12px 35px #00000008;backdrop-filter:blur(24px) saturate(150%)}
+.tabs{top:12px;padding:7px;background:#f0f0f2e8;border:1px solid #d7d7db;border-radius:16px;box-shadow:0 8px 28px #00000010;backdrop-filter:blur(24px) saturate(180%)}.tabs .summary{padding:2px;background:#e3e3e7;border-radius:12px;gap:2px}.tabs button{min-height:40px;padding:9px 16px;border-radius:10px;box-shadow:none!important;border:0!important;background:transparent!important;color:#55555a!important;text-shadow:none!important}.tabs button:hover:not(:disabled){background:#ffffff88!important;transform:none;box-shadow:none!important}.tabs button.active{background:#fff!important;color:#1d1d1f!important;box-shadow:0 1px 4px #0000001c!important}.tab-description{color:#6e6e73;padding-right:6px}
+.section-heading h2,.section-heading h3,.panel h2,.panel h3{color:#1d1d1f;letter-spacing:-.02em}.panel h2{font-size:24px}.muted,.small{color:var(--ui-muted)}
+button{min-height:40px;border:0;border-radius:10px;padding:10px 17px;background:var(--ui-blue);color:#fff;font-weight:590;box-shadow:none;transition:background .15s,transform .15s}button:hover:not(:disabled){background:var(--ui-blue-hover);transform:none;box-shadow:none}.secondary{background:#e8e8ed;color:#1d1d1f}.secondary:hover:not(:disabled){background:#dedee3}.danger{background:#ff3b30;color:#fff}.danger:hover:not(:disabled){background:#e83329}button:focus-visible{outline:4px solid #0071e32d;outline-offset:2px}
+input[type=text],input[type=number],input[type=search],select{min-height:42px;padding:10px 12px;border:1px solid #c7c7cc;border-radius:10px;background:#fff;color:#1d1d1f;box-shadow:0 1px 2px #00000008;transition:border-color .15s,box-shadow .15s}input:focus,select:focus,.filters input:focus,.filters select:focus{outline:0;border-color:#0071e3;box-shadow:0 0 0 4px #0071e31a}label,.filters label{color:#3a3a3c;font-weight:590}
+.kpis{gap:14px}.kpi{background:#f8f8fa;border:1px solid #e2e2e7;border-radius:16px;padding:19px;box-shadow:none}.kpi strong{color:#1d1d1f;font-size:30px;letter-spacing:-.035em}.kpi span{color:#6e6e73;line-height:1.4}.pill{background:#ededf1;color:#3a3a3c;border-radius:999px}.callout,.help-card,.wf-explain{background:#f1f7ff;border:1px solid #d5e7fb;color:#38536e;border-radius:13px;box-shadow:none}.help-card{border-left:4px solid #0071e3}.callout strong,.help-card strong,.wf-explain h4{color:#1d1d1f}
+.stepper{gap:10px}.step{background:#f1f1f3;border:1px solid #e2e2e7;border-radius:12px;color:#6e6e73;box-shadow:none}.step b{background:#d8d8dc;color:#55555a}.step.current{background:#eaf3fd;border-color:#c9e1fa;color:#075da8}.step.current b{background:#0071e3}.step.done{background:#edf7f0;border-color:#d3ead9;color:#2c6740}.step.done b{background:#34c759}
+.chart-track,.bar{height:10px;background:#e8e8ed;border:0;box-shadow:none}.chart-fill,.fill{background:linear-gradient(90deg,#2997ff,#0071e3);box-shadow:none}.chart-fill.train{background:linear-gradient(90deg,#64a9ee,#0071e3)}.chart-fill.dev{background:linear-gradient(90deg,#6fd49a,#34c759)}
+.table-wrap{border:1px solid #e2e2e7;border-radius:14px;background:#fff}.table-wrap table{background:#fff}th{background:#f7f7f9;color:#6e6e73;font-size:11px;letter-spacing:.045em}th,td{padding:11px 12px;border-bottom-color:#ededf1}tr:hover td{background:#f7faff}.pre,.map-preview{background:#f5f5f7;color:#3a3a3c;border:1px solid #e5e5ea}.record-grid section,.field-catalog,.map-card,.norm-map{background:#fafafa;border-color:#e2e2e7;border-radius:14px}
+.drop-zone{min-height:150px;border:2px dashed #b7b7bd;border-radius:16px;background:#fafafa;color:#6e6e73}.drop-zone:hover,.drop-zone.dragover{border-color:#0071e3;background:#f1f7ff}.drop-zone strong{color:#1d1d1f}.state-normalized{background:#e9f7ee;color:#236638}.state-direct{background:#fff4df;color:#875d09}.state-original{background:#ededf1;color:#55555a}
+.status-box.error{background:#fff1f0;border-color:#ffd1ce;color:#9b211b}.status-box.success{background:#edf9f1;border-color:#ccebd5;color:#24623a}.app-notice{border-radius:14px;background:#1d1d1feF;box-shadow:0 18px 60px #00000038;backdrop-filter:blur(20px)}.app-notice.error{background:#b4231cef}.delete-backdrop{background:#00000066;backdrop-filter:blur(8px)}.delete-dialog{border-radius:20px;box-shadow:0 24px 80px #00000040}.delete-dialog h2{color:#1d1d1f}
+@media(max-width:900px){.tabs{top:6px}.tabs .summary{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}.tabs button{width:100%}.wrap{padding:0 14px}}
+@media(max-width:650px){header{padding:32px 20px}header h1{font-size:34px}.panel{padding:18px;border-radius:16px}.wrap{margin-top:16px}.tabs .summary{grid-template-columns:1fr}.tabs{position:relative;top:0}.filters{grid-template-columns:1fr}}
+@media(prefers-reduced-transparency:reduce){.panel,.tabs,.app-notice{backdrop-filter:none;background:#fff}}
 </style></head><body>
 <header><div class="header-inner"><span class="eyebrow">Laboratorio de datos QA</span><h1>Explorador de vistas QA</h1><p>Organiza, inspecciona y prepara conjuntos de preguntas y respuestas para investigación, evaluación y entrenamiento de modelos.</p><div class="header-meta"><span>Datos locales</span><span>IDs trazables</span><span>Embeddings y similitud coseno</span></div></div></header>
 <div id="appNotice" class="app-notice" role="status" aria-live="polite"><strong id="appNoticeTitle"></strong><span id="appNoticeText"></span></div>
@@ -199,7 +198,7 @@ function invalidateNormalizationQuality(){normQualityReport=null;$('normQualityP
 $('normMappings').addEventListener('input',()=>{invalidateNormalizationQuality();renderNormMappingRoles()});$('normMappings').addEventListener('change',()=>{invalidateNormalizationQuality();renderNormMappingRoles()});
 function normQualityPayload(){const fields={};for(const [id,[key,label,required]]of Object.entries(normRoles)){const value=normMapValue(id);if(required&&!value)throw Error(`Asigna el campo obligatorio: ${label}.`);if(value&&key!=='source_id')fields[key]=value}return {upload_id:normUploadId,records_path:$('normRecordsPath').value.trim(),fields,source_id:normMapValue('normSource')}}
 function csvCell(value){return '"'+String(value??'').replace(/"/g,'""')+'"'}
-function renderNormalizationQuality(report){normQualityReport=report;$('normQualityPanel').hidden=false;$('normQualitySummary').textContent=report.summary;$('normQualitySummary').className='callout'+(report.ready_for_normalization?'':' err');const labels={source_records:['Registros detectados','Filas encontradas en el archivo.'],usable_records:['Registros utilizables','Filas con pregunta y respuesta (o etiqueta no respondible).'],output_answers:['Respuestas que se crearían','Cantidad de filas normalizadas estimada.'],missing_question:['Pregunta vacía','Se omitirá esa fila.'],missing_answer:['Respuesta vacía','Se omitirá esa fila salvo que esté marcada como no respondible.'],empty_context:['Contexto vacío','Es válido, pero no habrá características basadas en contexto.'],invalid_score:['Calificación no numérica','Error bloqueante: asigna una nota numérica o quita ese mapeo.'],invalid_answer_items:['Respuestas vacías en una lista','Error bloqueante: corrige o elimina elementos vacíos.'],duplicate_source_ids:['IDs de origen repetidos','Advertencia: revisa que se trate del mismo registro.'],duplicate_question_answer:['Parejas pregunta/respuesta repetidas','Advertencia: revisa si son duplicados intencionales.']};const counts=report.counts||{};$('normQualityMetrics').replaceChildren();for(const [key,label]of [['source_records','Filas analizadas'],['usable_records','Filas utilizables'],['output_answers','Respuestas previstas']])add($('normQualityMetrics'),'span',`${label}: ${Number(counts[key]||0).toLocaleString()}`,'pill');const body=$('normQualityCounts');body.replaceChildren();for(const [key,[label,meaning]]of Object.entries(labels)){const count=Number(counts[key]||0);if(key==='source_records'||key==='usable_records'||key==='output_answers'||count){const tr=add(body,'tr');add(tr,'td',label);add(tr,'td',count.toLocaleString());add(tr,'td',meaning,count&&['invalid_score','invalid_answer_items'].includes(key)?'err':'small')}}const issues=$('normQualityIssues');issues.replaceChildren();for(const item of report.issues||[]){const row=add(issues,'tr');add(row,'td',item.row);add(row,'td',item.category);add(row,'td',item.detail,item.blocking?'err':'')}if(report.issues_truncated)add(issues,'tr').appendChild(el('td','La lista visible se limitó a 1.000 hallazgos; el resumen incluye todas las filas.','small'));$('normQualityReady').textContent=report.ready_for_normalization?'Puedes continuar con la normalización.':'Corrige los errores bloqueantes o revisa el mapeo.';$('normCustomStart').disabled=!report.ready_for_normalization;$('normQualityDownload').disabled=!(report.issues||[]).length}
+function renderNormalizationQuality(report){normQualityReport=report;$('normQualityPanel').hidden=false;$('normQualitySummary').textContent=report.summary;$('normQualitySummary').className='callout'+(report.ready_for_normalization?'':' err');const labels={source_records:['Registros detectados','Filas encontradas en el archivo.'],usable_records:['Registros utilizables','Filas con pregunta y respuesta (o etiqueta no respondible).'],output_answers:['Respuestas que se crearían','Cantidad de filas normalizadas estimada.'],missing_question:['Pregunta vacía','Se omitirá esa fila.'],missing_answer:['Respuesta vacía','Se omitirá esa fila salvo que esté marcada como no respondible.'],empty_context:['Contexto vacío','Es válido, pero no habrá características basadas en contexto.'],invalid_score:['Calificación no numérica','Error bloqueante: asigna una nota numérica o quita ese mapeo.'],invalid_answer_items:['Respuestas vacías en una lista','Error bloqueante: corrige o elimina elementos vacíos.'],duplicate_source_ids:['IDs de origen repetidos','Advertencia: revisa que se trate del mismo registro.'],duplicate_question_answer:['Parejas pregunta/respuesta repetidas','Advertencia: revisa si son duplicados intencionales.']};Object.assign(labels,{duplicates_removed:['Duplicados exactos eliminados','Se conserva una sola copia del mismo registro de origen.'],malformed_rows:['Registros con estructura inválida','Se excluyen de la salida.'],missing_score:['Notas faltantes','Se conserva un valor nulo.'],html_cleaned_fields:['Campos de texto depurados','Número de campos transformados al normalizar texto con marcas.']});const counts=report.counts||{};$('normQualityMetrics').replaceChildren();for(const [key,label]of [['source_records','Filas analizadas'],['usable_records','Filas utilizables'],['output_answers','Respuestas previstas']])add($('normQualityMetrics'),'span',`${label}: ${Number(counts[key]||0).toLocaleString()}`,'pill');const body=$('normQualityCounts');body.replaceChildren();for(const [key,[label,meaning]]of Object.entries(labels)){const count=Number(counts[key]||0);if(key==='source_records'||key==='usable_records'||key==='output_answers'||count){const tr=add(body,'tr');add(tr,'td',label);add(tr,'td',count.toLocaleString());add(tr,'td',meaning,count&&['invalid_score','invalid_answer_items'].includes(key)?'err':'small')}}const issues=$('normQualityIssues');issues.replaceChildren();for(const item of report.issues||[]){const row=add(issues,'tr');add(row,'td',item.row);add(row,'td',item.category);add(row,'td',item.detail,item.blocking?'err':'')}if(report.issues_truncated)add(issues,'tr').appendChild(el('td','La lista visible se limitó a 1.000 hallazgos; el resumen incluye todas las filas.','small'));$('normQualityReady').textContent=report.ready_for_normalization?'Puedes continuar con la normalización.':'Corrige los errores bloqueantes o revisa el mapeo.';$('normCustomStart').disabled=!report.ready_for_normalization;$('normQualityDownload').disabled=!(report.issues||[]).length}
 $('normQualityRun').addEventListener('click',async()=>{const button=$('normQualityRun');try{if(!normUploadId)throw Error('Vuelve a previsualizar el archivo.');const payload=normQualityPayload();button.disabled=true;button.textContent='Analizando…';$('normQualityPanel').hidden=true;const response=await fetch('/api/normalize/quality',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const report=await response.json();if(!response.ok||report.error)throw Error(report.error||`El servidor respondió ${response.status}.`);renderNormalizationQuality(report)}catch(e){$('normQualityPanel').hidden=false;$('normQualitySummary').textContent='No se pudo analizar la calidad: '+e.message;$('normQualitySummary').className='callout err';$('normCustomStart').disabled=true}finally{button.disabled=false;button.textContent='Analizar calidad'}});
 $('normQualityDownload').addEventListener('click',()=>{if(!normQualityReport)return;const lines=[['fila','hallazgo','detalle'],...(normQualityReport.issues||[]).map(x=>[x.row,x.category,x.detail])].map(row=>row.map(csvCell).join(',')).join('\r\n');const blob=new Blob(['\uFEFF'+lines],{type:'text/csv;charset=utf-8'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=($('normCustomName').value||'dataset')+'_informe_calidad.csv';link.click();URL.revokeObjectURL(link.href)});
 function renderNormMappingRoles(){const roles={};for(const [id,[key,label]]of Object.entries(normRoles)){const value=normMapValue(id);if(value)roles[value]=(roles[value]?roles[value]+', ':'')+label}const body=$('normFieldRows');body.replaceChildren();for(const item of normFieldCoverage){const tr=add(body,'tr');add(tr,'td',item.field,'id');add(tr,'td',item.type);add(tr,'td',`${Number(item.present).toLocaleString()} / ${Number(item.total).toLocaleString()} (${(100*Number(item.coverage||0)).toFixed(0)}%)`);add(tr,'td',item.example||'—');const role=roles[normSelector(item.field)]||roles[item.field];add(tr,'td',role||'—',role?'field-role':'small')}$('normFieldCount').textContent=`${normFieldCoverage.length.toLocaleString()} campos detectados en ${Number(normUploadMeta?.count||0).toLocaleString()} registros.`}
@@ -369,91 +368,11 @@ def analyze_custom_normalization(body: dict, results_dir: Path) -> dict:
               "fields": fields}
     if config["format"] == "ndjson":
         config["format"] = "jsonl"
-    from normalizar_datasets import custom_field, read_custom_rows
-    counts = {"source_records": 0, "usable_records": 0, "output_answers": 0,
-              "missing_question": 0, "missing_answer": 0, "empty_context": 0,
-              "invalid_score": 0, "invalid_answer_items": 0,
-              "duplicate_source_ids": 0, "duplicate_question_answer": 0}
-    issues, seen_source, seen_pairs = [], {}, set()
-    max_issues = 1000
+    from normalizar_datasets import normalize_custom
 
-    def issue(line, category, detail, blocking=False):
-        if len(issues) < max_issues:
-            issues.append({"row": line, "category": category, "detail": detail,
-                           "blocking": bool(blocking)})
-
-    source_selector = (body.get("source_id") or "").strip()
-    for row, root_path, line_no in read_custom_rows(source, config):
-        counts["source_records"] += 1
-        question = custom_field(row, root_path, fields.get("question_text"))
-        answer = custom_field(row, root_path, fields.get("answer_text"))
-        context = custom_field(row, root_path, fields.get("context_text"))
-        unanswerable = str(custom_field(row, root_path, fields.get("is_unanswerable")) or "").lower() in {"true", "1", "yes"}
-        has_question = question is not None and str(question).strip() != ""
-        if not has_question:
-            counts["missing_question"] += 1
-            issue(line_no, "Pregunta vacía", "La fila se omitirá porque no tiene pregunta.")
-        if context is None or str(context).strip() == "":
-            counts["empty_context"] += 1
-            issue(line_no, "Contexto vacío", "No se calcularán características basadas en contexto para esta fila.")
-
-        answer_values = answer if isinstance(answer, list) else [answer]
-        if not answer_values:
-            answer_values = [None]
-        has_any_answer = any(value is not None and str(value).strip() != "" for value in answer_values)
-        if not has_any_answer and not unanswerable:
-            counts["missing_answer"] += 1
-            issue(line_no, "Respuesta vacía", "La fila se omitirá porque no tiene respuesta y no está marcada como no respondible.")
-        row_usable = has_question and (has_any_answer or unanswerable)
-        if not row_usable:
-            continue
-        counts["usable_records"] += 1
-        if isinstance(answer, list):
-            empty_items = sum(value is None or str(value).strip() == "" for value in answer_values)
-            if empty_items and not unanswerable:
-                counts["invalid_answer_items"] += empty_items
-                issue(line_no, "Elemento de respuesta vacío", f"La lista contiene {empty_items} respuesta(s) vacía(s); el normalizador no puede crear una fila válida para cada elemento.", True)
-        output_values = answer_values if isinstance(answer, list) else [answer]
-        if unanswerable:
-            counts["output_answers"] += len(output_values)
-        else:
-            counts["output_answers"] += sum(1 for value in output_values if value is not None and str(value).strip() != "")
-
-        score = custom_field(row, root_path, fields.get("score"))
-        if score is not None and str(score).strip() != "":
-            try:
-                float(score)
-            except (TypeError, ValueError):
-                counts["invalid_score"] += 1
-                issue(line_no, "Calificación no numérica", f"No se puede convertir {str(score)[:100]!r} a número.", True)
-
-        if source_selector:
-            source_id = custom_field(row, root_path, source_selector)
-            if source_id is not None and str(source_id).strip():
-                key = str(source_id).strip()
-                if key in seen_source:
-                    counts["duplicate_source_ids"] += 1
-                    issue(line_no, "ID de origen repetido", f"El ID también aparece en la fila {seen_source[key]}.")
-                else:
-                    seen_source[key] = line_no
-        if has_any_answer:
-            for value in output_values:
-                if value is None or str(value).strip() == "":
-                    continue
-                pair = (fold(str(question)), fold(str(value)))
-                if pair in seen_pairs:
-                    counts["duplicate_question_answer"] += 1
-                    issue(line_no, "Pregunta y respuesta duplicadas", "La misma pareja de textos aparece más de una vez.")
-                else:
-                    seen_pairs.add(pair)
-
-    blocking = counts["invalid_score"] + counts["invalid_answer_items"] > 0
-    ready = counts["usable_records"] > 0 and not blocking
-    return {"ready_for_normalization": ready, "blocking_errors": blocking,
-            "counts": counts, "issues": issues, "issues_truncated": len(issues) >= max_issues,
-            "summary": ("Datos listos para normalizar." if ready else
-                        "Corrige los errores indicados antes de normalizar." if blocking else
-                        "No se encontraron filas utilizables con el mapeo actual.")}
+    config.update(dataset="vista_previa", keys={"source_id": (body.get("source_id") or "").strip() or None})
+    _, _, report = normalize_custom(source, config)
+    return report
 
 
 def start_custom_normalization(body: dict, results_dir: Path) -> tuple[bool, dict]:

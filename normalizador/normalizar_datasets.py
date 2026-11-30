@@ -12,16 +12,19 @@ import csv
 import hashlib
 import html
 import json
+import math
 import re
 import shutil
 import tarfile
 import urllib.request
 import urllib.parse
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = ROOT / "resultados"
+SCHEMA_VERSION = "1.1"
 SOURCES = {
     "squad2_train.json": "https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v2.0.json",
     "squad2_dev.json": "https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v2.0.json",
@@ -84,14 +87,62 @@ def uid(kind: str, source: str, dataset: str) -> str:
     return f"{prefix}-{dataset_tag(dataset)}-{id_hash(source)}"
 
 
+class EducationalHTML(HTMLParser):
+    blocks = {"p", "div", "section", "article", "li", "ul", "ol", "blockquote", "pre",
+              "h1", "h2", "h3", "h4", "h5", "h6", "tr"}
+    inline = {"strong", "b", "em", "i", "u", "span", "a", "code", "mark", "sub", "sup",
+              "small", "s", "del", "ins", "table", "thead", "tbody", "td", "th", "img", "hr"}
+    hidden = {"script", "style"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.parts = []
+        self.skip = None
+
+    def handle_starttag(self, tag, attrs):
+        if self.skip:
+            return
+        if tag in self.hidden:
+            self.skip = tag
+        elif tag in self.blocks:
+            self.parts.append("\n\n")
+        elif tag == "br":
+            self.parts.append("\n")
+        elif tag in {"td", "th"}:
+            self.parts.append(" ")
+        elif tag not in self.inline:
+            self.parts.append(self.get_starttag_text())
+
+    def handle_endtag(self, tag):
+        if tag == self.skip:
+            self.skip = None
+        elif not self.skip:
+            if tag in self.blocks:
+                self.parts.append("\n\n")
+            elif tag not in self.inline | self.hidden | {"br"}:
+                self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.parts.append(data)
+
+    def handle_entityref(self, name):
+        self.handle_data(html.unescape(f"&{name};"))
+
+    def handle_charref(self, name):
+        self.handle_data(html.unescape(f"&#{name};"))
+
+
 def clean(text: str | None) -> str | None:
     if text is None:
         return None
-    text = html.unescape(text).replace("\r\n", "\n").replace("\r", "\n")
-    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"[\t\f\v ]+", " ", text)
+    parser = EducationalHTML()
+    parser.feed(text.replace("\r\n", "\n").replace("\r", "\n"))
+    parser.close()
+    text = "".join(parser.parts)
+    text = re.sub(r"[\t\f\v \xa0]+", " ", text)
     text = re.sub(r" *\n *", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
 
@@ -179,14 +230,15 @@ def record(dataset: str, source_id: str, qtext: str, atext: str | None,
            source_url: str, answer_source_id: str = "0", score=None,
            score_scale=None, reference=None, paragraph_id=None,
            is_unanswerable=False, dq=None, da=None, context_source_id=None,
-           question_source_id=None) -> dict:
+           question_source_id=None, text_is_clean=False) -> dict:
     cid = context_uid(dataset, context_source_id or source_id)
     qid = question_uid(dataset, cid, dataset + ":" + (question_source_id or source_id))
     aid = answer_uid(dataset, qid, dataset + ":" + source_id + ":" + answer_source_id)
     return dict(dataset=dataset, context_id=cid, question_id=qid, answer_id=aid,
                 paragraph_id=paragraph_id, context_text=context,
-                context_kind=context_kind, question_text=clean(qtext), answer_text=clean(atext),
-                reference_answer=clean(reference), score=score, score_scale=score_scale,
+                context_kind=context_kind, question_text=qtext if text_is_clean else clean(qtext),
+                answer_text=atext if text_is_clean else clean(atext),
+                reference_answer=reference if text_is_clean else clean(reference), score=score, score_scale=score_scale,
                 is_unanswerable=bool(is_unanswerable), difficulty_questioner=dq,
                 difficulty_answerer=da, source_file=source_file, source_record_id=source_id,
                 source_url=source_url, source_answer_id=str(answer_source_id))
@@ -365,6 +417,26 @@ def write_jsonl(path: Path, values) -> None:
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
 
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def dataset_version(dataset, sources, config, exports, root, records, quality=None, extra_code=()):
+    inputs = {"dataset": dataset, "schema_version": SCHEMA_VERSION,
+              "sources": sources, "config": config,
+              "code_sha256": {path.name: file_sha256(path) for path in (Path(__file__), *extra_code)}}
+    canonical = json.dumps(inputs, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return {**inputs, "version_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+            "records": records, "partition": dataset.rsplit("_", 1)[-1]
+            if dataset.endswith(("_train", "_dev")) else None,
+            "exports": {name: {"file": file, "sha256": file_sha256(root / file)}
+                        for name, file in exports.items()}, "quality": quality}
+
+
 def validate(rows: list[dict], contexts: dict) -> dict:
     answer_ids = [r["answer_id"] for r in rows]
     question_ids = [r["question_id"] for r in rows]
@@ -382,7 +454,7 @@ def validate(rows: list[dict], contexts: dict) -> dict:
     if any(r["answer_text"] is None and not r["is_unanswerable"] for r in rows):
         raise ValueError("Respuesta vacía sin marca is_unanswerable")
     for r in rows:
-        if r["score"] is not None and not isinstance(r["score"], (int, float)):
+        if r["score"] is not None and (not isinstance(r["score"], (int, float)) or not math.isfinite(r["score"])):
             raise ValueError(f"Puntuación no numérica: {r['answer_id']}")
     return {"unique_answer_ids": len(set(answer_ids)),
             "unique_question_ids": len(set(question_ids)),
@@ -449,14 +521,22 @@ def read_custom_rows(input_path: Path, config: dict):
     if fmt in ("csv", "tsv"):
         with input_path.open("r", encoding=config.get("encoding", "utf-8-sig"), newline="") as handle:
             delimiter = config.get("delimiter") or ("\t" if fmt == "tsv" else detect_delimiter(handle))
-            for line_no, value in enumerate(csv.DictReader(handle, delimiter=delimiter), start=2):
-                yield value, (None, ()), line_no
+            reader = csv.DictReader(handle, delimiter=delimiter, strict=True)
+            try:
+                for record_no, value in enumerate(reader, start=2):
+                    yield value, (None, ()), record_no
+            except csv.Error as exc:
+                raise ValueError(f"CSV inválido cerca de la línea {reader.line_num}: {exc}") from exc
         return
     if fmt == "jsonl":
         with input_path.open("r", encoding=config.get("encoding", "utf-8-sig")) as handle:
             for line_no, line in enumerate(handle, start=1):
                 if line.strip():
-                    yield json.loads(line), (None, ()), line_no
+                    try:
+                        value = json.loads(line)
+                    except json.JSONDecodeError as exc:
+                        raise ValueError(f"JSONL inválido en línea {line_no}: {exc.msg}") from exc
+                    yield value, (None, ()), line_no
         return
     if fmt != "json":
         raise ValueError("format debe ser auto, csv, tsv, jsonl o json")
@@ -483,58 +563,147 @@ def custom_field(row, root_and_path, selector):
     return value
 
 
-def load_custom(input_path: Path, config_path: Path) -> tuple[list[dict], dict]:
+def text_value(value):
+    if value is None or isinstance(value, (dict, list)):
+        return None
+    return clean(str(value)) or None
+
+
+def load_custom(input_path: Path, config_path: Path, audit=None) -> tuple[list[dict], dict]:
     config = json.loads(config_path.read_text(encoding="utf-8-sig"))
+    rows, contexts, report = normalize_custom(input_path, config)
+    if audit is not None:
+        audit.update(report)
+    if report["blocking_errors"]:
+        first = next(item for item in report["issues"] if item["blocking"])
+        raise ValueError(f"Registro {first['row']}: {first['category']}. {first['detail']}")
+    return rows, contexts
+
+
+def normalize_custom(input_path: Path, config: dict):
     dataset = config.get("dataset")
     fields = config.get("fields", {})
     keys = config.get("keys", {})
     if not dataset or not fields.get("question_text") or not fields.get("answer_text"):
         raise ValueError("La configuración requiere dataset, fields.question_text y fields.answer_text")
     rows, context_index = [], {}
+    counts = dict.fromkeys(("source_records", "usable_records", "output_answers", "missing_question",
+                           "missing_answer", "empty_context", "invalid_score", "invalid_answer_items",
+                           "duplicate_source_ids", "duplicate_question_answer", "duplicates_removed",
+                           "malformed_rows", "missing_score", "html_cleaned_fields"), 0)
+    issues, seen_sources, seen_pairs, seen_records = [], set(), set(), set()
+    blocking = False
+    issue_total = 0
+
+    def issue(line, category, detail, error=False):
+        nonlocal blocking, issue_total
+        issue_total += 1
+        if len(issues) < 1000 or (error and not blocking):
+            issues.append({"row": line, "category": category, "detail": detail, "blocking": error})
+        blocking |= error
+
+    source_file = str(input_path.resolve())
     for row, root_and_path, line_no in read_custom_rows(input_path, config):
+        counts["source_records"] += 1
+        if not isinstance(row, dict) or None in row or (root_and_path[0] is None and
+                input_path.suffix.lower() in {".csv", ".tsv"} and any(v is None for v in row.values())):
+            counts["malformed_rows"] += 1
+            issue(line_no, "Estructura inválida", "Se omite el registro que no coincide con la estructura de la tabla.")
+            continue
         values = {name: custom_field(row, root_and_path, selector)
                   for name, selector in fields.items()}
-        question = values.get("question_text")
+        question = text_value(values.get("question_text"))
+        context_text = text_value(values.get("context_text"))
         answers = values.get("answer_text")
-        unanswerable = str(values.get("is_unanswerable", "")).lower() in ("true", "1", "yes")
-        if question is None or (answers is None and not unanswerable):
-            continue
+        unanswerable = str(values.get("is_unanswerable", "")).strip().lower() in ("true", "1", "yes", "sí", "si")
         answer_values = answers if isinstance(answers, list) else [answers]
-        if not answer_values:
-            answer_values = [None]
-        source_id = str(custom_field(row, root_and_path, keys.get("source_id")) or line_no)
-        qkey = str(custom_field(row, root_and_path, keys.get("question_id")) or source_id)
-        ckey = str(custom_field(row, root_and_path, keys.get("context_id")) or qkey)
-        akey = str(custom_field(row, root_and_path, keys.get("answer_id")) or line_no)
+        answer_texts = [text_value(answer) for answer in answer_values] or [None]
+        if context_text is None:
+            counts["empty_context"] += 1
+            issue(line_no, "Contexto vacío", "Se conserva como nulo.")
+        if question is None:
+            counts["missing_question"] += 1
+            issue(line_no, "Pregunta vacía", "Se omite el registro.")
+        if not any(answer_texts) and not unanswerable:
+            counts["missing_answer"] += 1
+            issue(line_no, "Respuesta vacía", "Se omite el registro.")
+        if question is None or (not any(answer_texts) and not unanswerable):
+            continue
+        counts["usable_records"] += 1
+        empty_items = answer_texts.count(None)
+        if empty_items and not unanswerable:
+            counts["invalid_answer_items"] += empty_items
+            issue(line_no, "Elemento de respuesta vacío", "Corrige la lista de respuestas antes de continuar.", True)
+            continue
+        raw_keys = {name: custom_field(row, root_and_path, keys.get(name))
+                    for name in ("source_id", "question_id", "context_id", "answer_id")}
+        raw_id = raw_keys["source_id"]
+        has_source_id = raw_id is not None and str(raw_id).strip() != ""
+        source_id = str(raw_id) if has_source_id else str(line_no)
+        qkey = str(raw_keys["question_id"] or source_id)
+        ckey = str(raw_keys["context_id"] or qkey)
+        akey = str(raw_keys["answer_id"] or line_no)
         score = values.get("score")
         if score is not None and str(score).strip() != "":
             try:
                 score = float(str(score).strip().replace(",", "."))
-            except (TypeError, ValueError) as exc:
-                raise ValueError(f"Puntuación inválida en registro {line_no}: {score!r}") from exc
+                if not math.isfinite(score):
+                    raise ValueError("Puntuación no finita")
+            except (TypeError, ValueError):
+                counts["invalid_score"] += 1
+                issue(line_no, "Calificación inválida", "Se requiere un número finito.", True)
+                continue
         else:
             score = None
+            if fields.get("score"):
+                counts["missing_score"] += 1
+        if has_source_id:
+            if source_id in seen_sources:
+                counts["duplicate_source_ids"] += 1
+                issue(line_no, "ID de origen repetido", "Se revisa si el registro coincide exactamente.")
+            seen_sources.add(source_id)
+            signature = json.dumps([raw_keys, row, values], ensure_ascii=False, sort_keys=True)
+            if signature in seen_records:
+                counts["duplicates_removed"] += 1
+                issue(line_no, "Duplicado exacto", "Se conserva la primera aparición del mismo registro de origen.")
+                continue
+            seen_records.add(signature)
+        text_inputs = [values.get("question_text"), values.get("context_text"), *answer_values]
+        refs = values.get("reference_answer")
+        text_inputs.extend(refs if isinstance(refs, list) else [refs])
+        counts["html_cleaned_fields"] += sum(isinstance(v, str) and "<" in v and clean(v) != v.strip()
+                                              for v in text_inputs)
         source_url = config.get("source_url", "")
-        source_file = str(input_path.resolve())
-        context_text = values.get("context_text")
-        for answer_index, answer in enumerate(answer_values):
+        for answer_index, answer in enumerate(answer_texts):
             ref = values.get("reference_answer")
             if isinstance(ref, list):
                 ref = ref[answer_index] if answer_index < len(ref) else None
+            if answer is not None:
+                pair = (question.casefold(), answer.casefold())
+                if pair in seen_pairs:
+                    counts["duplicate_question_answer"] += 1
+                    issue(line_no, "Pregunta y respuesta repetidas", "Se conservan las observaciones de origen distintas.")
+                seen_pairs.add(pair)
             row_record = record(dataset, f"{input_path.name}:{source_id}:{line_no}",
-                                str(question), None if answer in (None, "") else str(answer),
-                                None if context_text is None else str(context_text),
+                                question, answer, context_text,
                                 config.get("context_kind", "custom_context"), source_file,
                                 source_url, answer_source_id=f"{akey}:{answer_index}", score=score,
-                                score_scale=config.get("score_scale"), reference=ref,
+                                score_scale=config.get("score_scale"), reference=text_value(ref),
                                 is_unanswerable=unanswerable,
-                                context_source_id=ckey, question_source_id=qkey)
+                                context_source_id=ckey, question_source_id=qkey, text_is_clean=True)
+            row_record["score_id"] = uid("cal", row_record["answer_id"], dataset) if score is not None else None
             rows.append(row_record)
             context_index.setdefault(row_record["context_id"], {
                 "context_id": row_record["context_id"], "dataset": dataset,
                 "context_kind": row_record["context_kind"], "context_text": row_record["context_text"],
                 "source_file": source_file, "source_url": source_url})
-    return rows, context_index
+    counts["output_answers"] = len(rows)
+    ready = bool(rows) and not blocking
+    return rows, context_index, {"counts": counts, "issues": issues, "blocking_errors": blocking,
+                                 "issues_truncated": issue_total > len(issues), "ready_for_normalization": ready,
+                                 "summary": "Datos listos para normalizar." if ready else
+                                 "Corrige los errores indicados antes de normalizar." if blocking else
+                                 "No se encontraron filas utilizables con el mapeo actual."}
 
 
 def main() -> None:
@@ -553,6 +722,8 @@ def main() -> None:
     parser.add_argument("--config", type=Path, help="Configuración JSON de mapeo del archivo adicional")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT,
                         help="Carpeta de salida para las bases normalizadas (default: resultados)")
+    parser.add_argument("--work-dir", type=Path, default=ROOT / "trabajo",
+                        help="Carpeta para extracciones y archivos intermedios")
     args = parser.parse_args()
     if args.input and args.url:
         parser.error("Usa --input para un archivo local o --url para descargarlo, no ambos")
@@ -578,7 +749,7 @@ def main() -> None:
 
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    originals, work = ROOT / "originales", ROOT / "trabajo"
+    originals, work = ROOT / "originales", args.work_dir.resolve()
     source_names = {source for dataset in selected_datasets
                     for source in DATASET_SOURCES[dataset]}
     fetch_sources(originals, args.download, sorted(source_names))
@@ -600,15 +771,19 @@ def main() -> None:
     if "mohler_v2.0" in selected_datasets:
         new_rows.extend(parse_mohler_v2(work))
     roars_datasets = selected_datasets.intersection({"roars_2class", "roars_3class"})
+    audits = {}
+    configs = {}
     if roars_datasets:
         from preparar_roars import prepare as prepare_roars
 
         roars_source = originals / "roars_dataset" / "ROARS.csv"
-        roars_prepared = originals / "adicionales" / "ROARS_answered.csv"
-        prepare_roars(roars_source, roars_prepared)
+        roars_prepared = work / "ROARS_answered.csv"
+        kept, skipped = prepare_roars(roars_source, roars_prepared)
         for name in sorted(roars_datasets):
             config_path = ROOT / f"config_{name}.json"
-            roars_rows, roars_contexts = load_custom(roars_prepared, config_path)
+            audits[name] = {"preprocessing": {"kept": kept, "skipped": skipped}}
+            configs[name] = json.loads(config_path.read_text(encoding="utf-8-sig"))
+            roars_rows, roars_contexts = load_custom(roars_prepared, config_path, audits[name])
             new_rows.extend(roars_rows)
             new_contexts.update(roars_contexts)
 
@@ -619,7 +794,10 @@ def main() -> None:
     if args.url:
         input_path = download_custom_source(args.url, args.filename, originals)
     if input_path:
-        custom_rows, custom_contexts = load_custom(input_path, args.config)
+        custom_audit = {}
+        custom_rows, custom_contexts = load_custom(input_path, args.config, custom_audit)
+        if not custom_rows:
+            parser.error(custom_audit["summary"])
         custom_names = {row["dataset"] for row in custom_rows}
         if args.dataset != "all" and custom_names != {args.dataset}:
             parser.error(f"El dataset de la configuración debe ser {args.dataset!r}")
@@ -627,7 +805,10 @@ def main() -> None:
         custom_dataset_names = custom_names
         new_rows.extend(custom_rows)
         new_contexts.update(custom_contexts)
-        custom_hash = hashlib.sha256(input_path.read_bytes()).hexdigest()
+        custom_hash = file_sha256(input_path)
+        for name in custom_names:
+            audits[name] = custom_audit
+            configs[name] = json.loads(args.config.read_text(encoding="utf-8-sig"))
 
     old_rows = []
     old_records_path = output_dir / "registros.jsonl"
@@ -699,12 +880,15 @@ def main() -> None:
             writer.writeheader(); writer.writerows(csv_rows(base_rows))
     old_manifest_path = output_dir / "manifest.json"
     custom_inputs = {}
+    versions = {}
     if old_manifest_path.exists():
         old_manifest = json.loads(old_manifest_path.read_text(encoding="utf-8"))
         custom_manifest = old_manifest.get("custom_input")
         custom_inputs = old_manifest.get("custom_inputs", {})
+        versions = old_manifest.get("dataset_versions", {})
     for name in replace_datasets:
         custom_inputs.pop(name, None)
+        versions.pop(name, None)
     if input_path:
         custom_manifest = {"file": str(input_path.resolve()), "sha256": custom_hash,
                            "config": str(args.config.resolve())}
@@ -713,7 +897,7 @@ def main() -> None:
         for name in custom_dataset_names:
             custom_inputs[name] = dict(custom_manifest)
     # Manifest with file checksums and per-corpus row counts for reproducibility.
-    manifest = {"schema_version": "1.0", "normalizer": Path(__file__).name,
+    manifest = {"schema_version": SCHEMA_VERSION, "normalizer": Path(__file__).name,
                 "sources": SOURCES, "record_count": len(rows),
                 "context_count": len(contexts),
                 "paragraph_count": len(paragraph_rows),
@@ -723,12 +907,23 @@ def main() -> None:
                 "files_by_dataset": {name: {"jsonl": f"por_base/{safe}.jsonl",
                                              "csv": f"por_base/{safe}.csv"}
                                      for name, safe in filenames.items()},
-                "original_sha256": {p.relative_to(originals).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                "original_sha256": {p.relative_to(originals).as_posix(): file_sha256(p)
                                     for p in sorted(originals.rglob("*")) if p.is_file()},
                 "custom_input": custom_manifest,
                 "custom_inputs": custom_inputs,
                 "null_semantics": {"score": "null cuando la fuente no publica una nota comparable",
                                    "context_text": "null si la fuente no incluye un pasaje"}}
+    for name in sorted(replace_datasets.intersection(filenames)):
+        sources = {file: manifest["original_sha256"][file] for file in DATASET_SOURCES.get(name, ())}
+        if name in custom_dataset_names:
+            sources[input_path.name] = custom_hash
+        extra_code = ()
+        if name in roars_datasets:
+            sources["derivado/ROARS_answered.csv"] = file_sha256(roars_prepared)
+            extra_code = (ROOT / "preparar_roars.py",)
+        versions[name] = dataset_version(name, sources, configs.get(name), manifest["files_by_dataset"][name],
+                                         output_dir, manifest["counts_by_dataset"][name], audits.get(name), extra_code)
+    manifest["dataset_versions"] = versions
     (output_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"records": len(rows), "contexts": len(contexts),
                       "datasets": manifest["counts_by_dataset"],
