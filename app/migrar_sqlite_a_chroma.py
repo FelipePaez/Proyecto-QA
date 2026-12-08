@@ -3,17 +3,22 @@
 import argparse
 import sqlite3
 import struct
+import sys
 from pathlib import Path
 
 from vector_store import ChromaVectorStore
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from almacenamiento import LEGACY, app_path, data_path, data_root
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    archived = data_root() / 'archivo_local' / 'embeddings.sqlite3'
     parser.add_argument("--source", type=Path,
-                        default=Path(__file__).resolve().parent / "resultados" / "embeddings.sqlite3")
+                        default=archived if archived.is_file() else LEGACY['preparados'] / 'embeddings.sqlite3')
     parser.add_argument("--destination", type=Path,
-                        default=Path(__file__).resolve().parent / "resultados" / "chroma_db")
+                        default=app_path(data_path('preparados'), 'chroma_db'))
     args = parser.parse_args()
     if not args.source.is_file():
         parser.error(f"No existe el archivo de respaldo SQLite: {args.source}")

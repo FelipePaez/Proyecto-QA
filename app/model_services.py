@@ -14,6 +14,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from almacenamiento import app_path, evaluation_folder, model_folder, request_folder
 from model_provenance import question_fingerprint, score_scale, sha256_file, write_json
 from model_training import (NUMERIC_FEATURES, TEXT_FEATURES, _feature_table, _records,
                             _target_value, model_metrics)
@@ -32,13 +33,13 @@ def read_json(path):
 
 
 def model_root(results):
-    return results / 'modelos_entrenados'
+    return app_path(results, 'modelos')
 
 
 def model_info(results, model_id):
     if not SAFE_ID.fullmatch(model_id):
         raise ValueError('Identificador de modelo inválido.')
-    root = model_root(results)
+    root = model_folder(results, model_id)
     path = root / f'{model_id}.json'
     if not path.is_file() or not path.with_suffix('.joblib').is_file():
         raise ValueError('Modelo guardado no encontrado.')
@@ -71,7 +72,9 @@ def evaluation_report(path, metadata):
 def list_models(results, published_only=False):
     records = []
     root = model_root(results)
-    for path in sorted(root.glob('*.joblib')):
+    packages = {path.stem: path for path in root.glob('*.joblib')}
+    packages.update((path.stem, path) for path in root.glob('*/*.joblib') if path.parent.name == path.stem)
+    for path in sorted(packages.values()):
         if not path.with_suffix('.json').is_file():
             continue
         metadata, status = model_info(results, path.stem)
@@ -80,7 +83,7 @@ def list_models(results, published_only=False):
                 records.append({key: metadata.get(key) for key in ('model_id', 'model_version', 'model',
                                 'task', 'target', 'score_scale')} | {'required_fields': required_fields(metadata)})
             continue
-        evaluated = [evaluation_report(item, metadata) for item in (root / 'evaluaciones' / path.stem).glob('*.json')]
+        evaluated = [evaluation_report(item, metadata) for item in evaluation_folder(results, path.stem).glob('*.json')]
         records.append({**metadata, 'state': status['state'], 'history': status['history'],
                         'evaluations': sorted(evaluated, key=lambda item: item['created_at_unix'], reverse=True),
                         'required_fields': required_fields(metadata),
@@ -89,8 +92,8 @@ def list_models(results, published_only=False):
 
 
 def verified_model(results, metadata):
-    root = model_root(results)
     model_id = metadata['model_id']
+    root = model_folder(results, model_id)
     if not metadata.get('artifact_sha256') or not metadata.get('partitions_sha256'):
         raise ValueError('Este modelo histórico no tiene una partición verificable. Reentrena para evaluarlo o publicarlo.')
     path = root / f'{model_id}.joblib'
@@ -133,7 +136,7 @@ def evaluation_frame(results, rows, metadata):
         requested = {value for row in row_ids for value in row.values() if value}
         if not requested:
             raise ValueError('La evaluación no contiene referencias a vectores para este modelo.')
-        store = ChromaVectorStore(results / 'chroma_db', metadata['embedding_model'], metadata['embedding_dimensions'])
+        store = ChromaVectorStore(app_path(results, 'chroma_db'), metadata['embedding_model'], metadata['embedding_dimensions'])
         try:
             vectors = store.get_many(list(requested))
         finally:
@@ -204,8 +207,8 @@ def evaluate_model(results, model_id, dataset):
     if any(not answer_id for answer_id in ids) or len(set(ids)) != len(ids):
         raise ValueError('Cada respuesta evaluada debe tener un ID único.')
     evaluation_id = uuid.uuid4().hex
-    root = model_root(results)
-    folder = root / 'evaluaciones' / model_id
+    root = model_folder(results, model_id)
+    folder = evaluation_folder(results, model_id)
     folder.mkdir(parents=True, exist_ok=True)
     csv_file = folder / f'{evaluation_id}.csv'
     with csv_file.open('w', newline='', encoding='utf-8-sig') as stream:
@@ -261,7 +264,7 @@ def change_state(results, model_id, state):
         verified_model(results, metadata)
         if state == 'published' and uses_embeddings(metadata) and not (metadata.get('embedding_model') and metadata.get('embedding_dimensions')):
             raise ValueError('El modelo necesita una configuración verificable de embeddings para publicarse.')
-        set_state(model_root(results), model_id, status, state)
+        set_state(model_folder(results, model_id), model_id, status, state)
     return {'model_id': model_id, 'model_version': metadata['model_version'], 'state': state}
 
 
@@ -286,7 +289,7 @@ def inference_frame(results, metadata, question, answer, context, api_key_file):
             raise ValueError('El contexto debe contener como máximo 32 párrafos procesables.')
         unique = list(dict.fromkeys(text for text in [question, answer, *paragraphs] if text))
         dimension = metadata['embedding_dimensions']
-        store = ChromaVectorStore(results / 'chroma_db', metadata['embedding_model'], dimension)
+        store = ChromaVectorStore(app_path(results, 'chroma_db'), metadata['embedding_model'], dimension)
         try:
             ids = {text: store.text_id(text) for text in unique}
             cached = store.get_many(list(ids.values()))
@@ -351,7 +354,7 @@ def predict(results, payload, api_key_file=None, *, trial=False):
     response = {'request_id': request_id, 'model_id': model_id, 'model_version': metadata['model_version'],
                 'target': metadata['target'], 'prediction': prediction, 'score_scale': metadata.get('score_scale'),
                 'evidence': evidence, 'mode': 'trial' if trial else 'published'}
-    folder = model_root(results) / 'solicitudes'
+    folder = request_folder(results)
     folder.mkdir(parents=True, exist_ok=True)
     write_json(folder / f'{request_id}.json', {key: value for key, value in response.items() if key != 'evidence'} |
                {'created_at_unix': int(time.time()), 'training_view_sha256': metadata['view_sha256']})

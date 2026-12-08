@@ -6,12 +6,16 @@ import argparse
 import csv
 import json
 import re
+import sys
 import unicodedata
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DATA_DIR = ROOT / "resultados"
+sys.path.insert(0, str(ROOT.parent))
+from almacenamiento import data_path
+
+DATA_DIR = data_path('normalizados')
 RESULT_FIELDS = (
     "dataset", "context_id", "question_id", "answer_id", "score_id", "paragraph_id",
     "question_text", "answer_text", "reference_answer", "score", "score_scale",

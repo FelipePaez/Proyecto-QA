@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'app'))
 
 from model_provenance import write_json
+from almacenamiento import data_path
 from model_services import evaluate_model, sentiment
 from model_training import train_model
 
@@ -40,7 +41,7 @@ def experiment(root, dataset, external, task, algorithm, target):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--results-dir', type=Path, default=ROOT / 'app' / 'resultados')
+    parser.add_argument('--results-dir', type=Path, default=data_path('preparados'))
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
     experiments = [experiment(args.results_dir, 'mohler_v1.0', 'mohler_v2.0', 'regression', algorithm, 'score')

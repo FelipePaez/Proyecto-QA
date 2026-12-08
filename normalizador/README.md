@@ -23,12 +23,12 @@ El resultado representa una fila por respuesta. Si una pregunta tiene varias res
 - **buscar.py**: búsqueda de texto o IDs en las filas normalizadas.
 - **preparar_roars.py**: prepara el archivo de trabajo de ROARS excluyendo filas sin respuesta y campos ajenos al análisis.
 - **config_*.json**: mapeos de campos para los datasets que no tienen lector integrado.
-- **originales/**: archivos fuente. No se modifican al normalizarlos.
-- **originales/adicionales/**: fuentes añadidas y archivos derivados de preparación.
-- **resultados/por_base/**: exportación independiente por cada dataset.
-- **resultados/registros.jsonl y registros.csv**: tabla consolidada de respuestas.
-- **resultados/contextos.jsonl y parrafos.jsonl**: contexto completo y párrafos asociados.
-- **resultados/manifest.json**: URLs, hashes SHA-256, recuentos y estado de validación.
+- **datos/originales/**: archivos fuente. No se modifican al normalizarlos.
+- **datos/originales/adicionales/**: fuentes añadidas y archivos derivados de preparación.
+- **datos/normalizados/por_base/**: exportación independiente por cada dataset.
+- **datos/normalizados/registros.jsonl y registros.csv**: tabla consolidada de respuestas.
+- **datos/normalizados/contextos.jsonl y parrafos.jsonl**: contexto completo y párrafos asociados.
+- **datos/normalizados/manifest.json**: URLs, hashes SHA-256, recuentos y estado de validación.
 - **trabajo/**: extracción temporal de archivos comprimidos. Se puede regenerar.
 - **demo/**: archivo pequeño de referencia para aprender a crear una configuración.
 
@@ -109,7 +109,7 @@ Las claves de origen permiten reconstruir estos IDs al volver a procesar el mism
 
 Se admiten CSV, TSV, JSONL y JSON. Para una fuente propia, crea una copia de una plantilla y configura:
 
-- **dataset**: nombre corto que se usará en resultados/por_base.
+- **dataset**: nombre corto que se usará en datos/normalizados/por_base.
 - **format**: csv, tsv, jsonl o json.
 - **records_path**: ruta de los registros en un JSON anidado.
 - **fields**: correspondencia entre campos normalizados y columnas/rutas de origen.
@@ -162,7 +162,7 @@ Si la URL apunta directamente al archivo de datos, se puede descargar con --url:
 python normalizar_datasets.py --dataset mi_dataset --url "https://ejemplo.org/mi_base.csv" --config "D:\datos\config_mi_dataset.json"
 ~~~
 
-La descarga se guarda en originales/adicionales/. Si el enlace no termina en .csv, .tsv, .json o .jsonl, indica --filename con el nombre y extensión correctos. Una página de descripción de GitHub no es un archivo de datos directo; usa el enlace raw del archivo.
+La descarga se guarda en datos/originales/adicionales/. Si el enlace no termina en .csv, .tsv, .json o .jsonl, indica --filename con el nombre y extensión correctos. Una página de descripción de GitHub no es un archivo de datos directo; usa el enlace raw del archivo.
 
 ### JSON anidado y respuestas múltiples
 
@@ -177,7 +177,7 @@ Las plantillas completas están en config_csv.example.json y config_json_anidado
 BoolQ está integrado mediante config_boolq_train.json y config_boolq_dev.json. Para repetir la normalización local de train:
 
 ~~~powershell
-python normalizar_datasets.py --dataset boolq_train --input "originales\adicionales\boolq_train.jsonl" --config config_boolq_train.json
+python normalizar_datasets.py --dataset boolq_train --input "..\datos\originales\adicionales\boolq_train.jsonl" --config config_boolq_train.json
 ~~~
 
 BoolQ tiene respuesta booleana, no una calificación numérica. Por ello score y score_id quedan vacíos.
@@ -189,7 +189,7 @@ python normalizar_datasets.py --dataset roars_2class
 python normalizar_datasets.py --dataset roars_3class
 ~~~
 
-El proyecto contiene 981 respuestas por escala; se excluyen 87 filas sin respuesta de estudiante. Los originales y el diccionario están en originales/roars_dataset/. El repositorio declara licencia CC BY-NC 4.0: uso no comercial con atribución. Antes de redistribuir los datos o sus derivados, revisa originales/roars_dataset/README_fuente.md y la [fuente ROARS](https://github.com/owenhenkel/ROARS-dataset).
+El proyecto contiene 981 respuestas por escala; se excluyen 87 filas sin respuesta de estudiante. Los originales y el diccionario están en datos/originales/roars_dataset/. El repositorio declara licencia CC BY-NC 4.0: uso no comercial con atribución. Antes de redistribuir los datos o sus derivados, revisa datos/originales/roars_dataset/README_fuente.md y la [fuente ROARS](https://github.com/owenhenkel/ROARS-dataset).
 
 ## Buscar registros
 
@@ -201,7 +201,7 @@ python buscar.py "prototype program" --dataset mohler_v1.0 --field question
 python buscar.py --id "R-SQTR-IDENTIFICADOR" --limit 5
 ~~~
 
-Los campos disponibles son question, answer, reference, context e all. La búsqueda ignora mayúsculas y tildes. --limit limita las coincidencias mostradas; --records permite elegir un CSV o JSONL distinto. Cada consulta se guarda en resultados/busquedas/ como CSV y JSONL.
+Los campos disponibles son question, answer, reference, context e all. La búsqueda ignora mayúsculas y tildes. --limit limita las coincidencias mostradas; --records permite elegir un CSV o JSONL distinto. Cada consulta se guarda en datos/normalizados/busquedas/ como CSV y JSONL.
 
 ## Esquema de la salida
 

@@ -2,16 +2,20 @@
 """Read one vector from the persistent ChromaDB store."""
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from vector_store import ChromaVectorStore
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from almacenamiento import app_path, data_path
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("embedding_id", help="Vector reference from vista_respuestas.jsonl")
-    parser.add_argument("--store", type=Path, default=Path(__file__).resolve().parent / "resultados" / "chroma_db",
-                        help="Carpeta local de ChromaDB (default: resultados/chroma_db)")
+    parser.add_argument("--store", type=Path, default=app_path(data_path('preparados'), 'chroma_db'),
+                        help="Carpeta local de ChromaDB")
     parser.add_argument("--output", type=Path, help="Write JSON to a file instead of the terminal")
     args = parser.parse_args()
     store = ChromaVectorStore(args.store)

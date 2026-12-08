@@ -78,17 +78,19 @@ Proyecto-QA/
 │   ├── app_interactiva.py        Servidor y aplicación web
 │   ├── preparar_vistas.py        Cálculo de embeddings y similitudes
 │   ├── model_training.py         Entrenamiento con scikit-learn
-│   ├── vector_store.py           Acceso a ChromaDB
-│   └── resultados/               Vistas, vectores y modelos locales
-└── normalizador/
-    ├── normalizar_datasets.py    Conversión al formato común
-    ├── buscar.py                 Búsqueda desde terminal
-    ├── config_*.json             Mapeos de bases conocidas o propias
-    ├── originales/               Archivos fuente locales
-    └── resultados/               Exportaciones normalizadas
+│   └── vector_store.py           Acceso a ChromaDB
+├── normalizador/                 Conversión y búsqueda desde terminal
+├── documentacion/                 Informes y evidencias
+└── datos/                        Archivos locales de trabajo
+    ├── originales/               Fuentes de datos
+    ├── normalizados/             Datos limpios y manifiesto
+    ├── preparados/               Vistas con similitudes y objetivos
+    ├── chroma_db/                Embeddings
+    ├── modelos/                  Una carpeta por versión de modelo
+    └── exportaciones/            Archivos que se exportan desde la interfaz
 ```
 
-Las carpetas de datos y resultados no se publican normalmente en GitHub. Si cambias de computador, debes copiarlas por separado si quieres conservar los datos ya procesados.
+La carpeta `datos/` se guarda en tu equipo. Si cambias de computador, copia esta carpeta completa con el servidor detenido. En la interfaz puedes abrir **¿Dónde están mis archivos?** para ver la ubicación efectiva.
 
 ## 4. Instalación en Windows
 
@@ -283,7 +285,7 @@ La pestaña también permite normalizar fuentes ya configuradas:
 - ROARS de 2 y 3 clases;
 - BoolQ train y dev cuando sus archivos locales están disponibles.
 
-Selecciona una base y decide si se permite descargar lo que falte. Con descarga desactivada solo se utilizan archivos existentes en `normalizador/originales`.
+Selecciona una base y decide si se permite descargar lo que falte. Con descarga desactivada solo se utilizan archivos existentes en `datos/originales`.
 
 También puedes hacerlo desde terminal:
 
@@ -384,7 +386,7 @@ Si el resultado es correcto, ejecuta la base completa quitando `--limit`:
 Los embeddings no se repiten dentro de cada CSV porque ocuparían demasiado espacio. Se guardan en:
 
 ```text
-app/resultados/chroma_db/
+datos/chroma_db/
 ```
 
 Las vistas guardan identificadores como `E-...` o `EC-...`. Cuando el modelo necesita el vector completo, busca ese ID en ChromaDB.
@@ -476,7 +478,7 @@ Pulsa **Entrenar y evaluar**. Al terminar puedes descargar:
 Los archivos también se guardan en:
 
 ```text
-app/resultados/modelos_entrenados/
+datos/modelos/
 ```
 
 ## 13. Cómo leer las métricas
@@ -548,7 +550,7 @@ Cada búsqueda se puede guardar en la carpeta de resultados de búsquedas para c
 
 ## 16. Archivos generados por cada base procesada
 
-En `app/resultados/<nombre_de_base>/` suelen aparecer:
+En `datos/preparados/<nombre_de_base>/` suelen aparecer:
 
 - `vista_respuestas.jsonl`: información completa por respuesta;
 - `vista_respuestas.csv`: versión tabular;
@@ -737,7 +739,7 @@ Proceso recomendado:
 - Compara varias métricas.
 - Guarda las predicciones del conjunto de prueba.
 - No publiques claves API, datos privados ni `.venv`.
-- Haz copias de `normalizador/originales`, `normalizador/resultados` y `app/resultados` antes de mover el proyecto.
+- Haz una copia de `datos/` con el servidor detenido antes de mover el proyecto.
 
 ## 24. Ayuda de todos los comandos
 

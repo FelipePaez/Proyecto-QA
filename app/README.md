@@ -6,7 +6,7 @@ El programa prepara características y ofrece entrenamiento supervisado local co
 
 ## Relación con el normalizador
 
-La carpeta predeterminada de entrada es normalizador/resultados/. Cada dataset debe tener una exportación en por_base/<nombre>.jsonl, además de contextos.jsonl y, cuando corresponda, parrafos.jsonl.
+La carpeta predeterminada de entrada es datos/normalizados/. Cada dataset debe tener una exportación en por_base/<nombre>.jsonl, además de contextos.jsonl y, cuando corresponda, parrafos.jsonl.
 
 El lector de embeddings recibe estas tablas normalizadas y escribe resultados propios. No modifica los originales ni las exportaciones del normalizador. Si normalizaste los datos en otra ubicación, indica esa ruta con --normalized-dir.
 
@@ -14,7 +14,7 @@ En **Explorar bases** aparecen vistas con embeddings, bases normalizadas sin emb
 
 ## Normalizar desde la aplicación
 
-La pestaña **Normalizar bases** ejecuta `normalizador/normalizar_datasets.py` desde la interfaz. Puedes subir o arrastrar una base propia, elegir una fuente incorporada, una partición concreta o todas las bases integradas. La ejecución usa los originales que ya están en `normalizador/originales/`; la casilla de descarga es opcional y solo descarga archivos oficiales que falten.
+La pestaña **Normalizar bases** ejecuta `normalizador/normalizar_datasets.py` desde la interfaz. Puedes subir o arrastrar una base propia, elegir una fuente incorporada, una partición concreta o todas las bases integradas. La ejecución usa los originales que ya están en `datos/originales/`; la casilla de descarga es opcional y solo descarga archivos oficiales que falten.
 
 BoolQ se procesa como fuente adicional: necesita el JSONL y su configuración en el proyecto del normalizador. La opción **Todas las bases integradas** vuelve a procesar SQuAD train/dev, CMU, Mohler v1/v2 y ROARS en sus dos escalas; conserva fuentes adicionales como BoolQ que ya estén normalizadas.
 
@@ -26,7 +26,7 @@ Al normalizar un archivo, la exportación común también queda disponible en **
 
 En la misma pestaña puedes seleccionar o arrastrar un archivo CSV, TSV, JSON o JSONL de hasta 20 MB. La vista previa presenta una muestra, los campos detectados y su cobertura. Asigna pregunta y respuesta y ejecuta el informe de calidad antes de continuar; el informe estima cuántas respuestas se crearán, señala filas sin pregunta o respuesta, contexto vacío, calificaciones inválidas y duplicados, y permite descargar los hallazgos en CSV. Contexto, respuesta esperada, calificación e ID de origen son campos opcionales. Para JSON anidado puedes corregir la ruta de registros y usar una ruta relativa del campo, como `../../context`.
 
-Al normalizar, el archivo original se copia a `normalizador/originales/adicionales/` con un nombre derivado de un hash SHA-256 abreviado del archivo. El mapeo se guarda en `config_<nombre>.json`. Si vuelves a cargar el mismo archivo, se reconoce la misma versión y se mantienen los IDs; un archivo con contenido distinto se conserva como otra versión. El normalizador crea un registro estándar por cada respuesta, deriva IDs relacionados desde los identificadores y claves de origen, separa el texto del contexto en párrafos y actualiza `resultados/por_base/<nombre>.jsonl` y `.csv`, junto con las tablas compartidas de registros, contextos y párrafos y el manifiesto. Si se vuelve a usar un nombre existente, se reemplazan las filas normalizadas de esa base; la vista solicita confirmación antes de hacerlo.
+Al normalizar, el archivo original se copia a `datos/originales/adicionales/` con un nombre derivado de un hash SHA-256 abreviado del archivo. El mapeo se guarda en `datos/configuraciones/config_<nombre>.json`. Si vuelves a cargar el mismo archivo, se reconoce la misma versión y se mantienen los IDs; un archivo con contenido distinto se conserva como otra versión. El normalizador crea un registro estándar por cada respuesta, deriva IDs relacionados desde los identificadores y claves de origen, separa el texto del contexto en párrafos y actualiza `datos/normalizados/por_base/<nombre>.jsonl` y `.csv`, junto con las tablas compartidas de registros, contextos y párrafos y el manifiesto. Si se vuelve a usar un nombre existente, se reemplazan las filas normalizadas de esa base; la vista solicita confirmación antes de hacerlo.
 
 Las filas sin pregunta o sin respuesta se omiten. Una calificación no numérica produce un error para que se corrija el mapeo o el archivo. La vista informa cuántas filas quedaron normalizadas y dónde se guardó el original.
 
@@ -64,10 +64,10 @@ ROARS tiene dos escalas y, por eso, se procesa en dos datasets separados:
 
 Para procesar todas las exportaciones normalizadas, usa --dataset all. Esta opción puede tardar bastante en SQuAD 2.0. Para una ejecución pequeña, --limit 3 procesa las primeras tres respuestas por base seleccionada. No uses ese parámetro en la generación final si necesitas las bases completas.
 
-Si los resultados normalizados no están en la ubicación predeterminada, puedes indicar la carpeta del proyecto normalizador o directamente resultados/:
+Si los resultados normalizados no están en la ubicación predeterminada, puedes indicar la carpeta `datos/` o directamente `datos/normalizados/`:
 
 ~~~powershell
-.\.venv\Scripts\python.exe preparar_vistas.py --normalized-dir "C:\datos\normalizador\resultados" --dataset squad2_train --api-key-file "C:\ruta\KEY.txt"
+.\.venv\Scripts\python.exe preparar_vistas.py --normalized-dir "C:\Proyecto-QA\datos\normalizados" --dataset squad2_train --api-key-file "C:\ruta\KEY.txt"
 ~~~
 
 Los embeddings se solicitan por lotes. Antes de enviar texto, el generador comprueba si su embedding_id ya existe en ChromaDB. Al repetir una ejecución con el mismo modelo y dimensiones, reutiliza los vectores disponibles y solicita solamente los que falten.
@@ -97,14 +97,14 @@ Si una fuente no tiene contexto o no contiene párrafos, las referencias de cont
 
 ## Archivos generados
 
-Cada dataset procesado crea una carpeta resultados/<nombre>/:
+Cada dataset procesado crea una carpeta datos/preparados/<nombre>/:
 
 - **vista_respuestas.jsonl**: una línea por respuesta con IDs, textos, referencias a embeddings, similitudes, objetivos y procedencia.
 - **vista_respuestas.csv**: resumen tabular para Excel y análisis. Los saltos de línea dentro de celdas se convierten en espacios; JSONL conserva el texto completo.
 - **entrenamiento_respuestas.jsonl**: entrada de señales de pregunta/contexto y respuesta objetivo.
 - **entrenamiento_calificaciones.jsonl**: características de pregunta, respuesta candidata y contexto con la nota como objetivo. Solo tiene filas cuando existe una calificación numérica.
 
-El manifiesto resultados/manifest.json registra cuántas respuestas se procesaron, cuántas tienen nota, qué modelo y dimensión se usaron y cuál fue la fuente normalizada.
+El manifiesto datos/preparados/manifest.json registra cuántas respuestas se procesaron, cuántas tienen nota, qué modelo y dimensión se usaron y cuál fue la fuente normalizada.
 
 ### Campos de una fila de vista
 
@@ -121,7 +121,7 @@ Los campos de modelo usan referencias a embeddings. La vista no copia el vector 
 
 ## Dónde se guardan los vectores
 
-ChromaDB mantiene el almacenamiento persistente en resultados/chroma_db/. Cada colección corresponde a una combinación de modelo y dimensión. Los IDs de vector incorporan el modelo, la dimensión y el texto, por lo que el mismo texto se puede reutilizar entre datasets procesados con la misma configuración.
+ChromaDB mantiene el almacenamiento persistente en datos/chroma_db/. Cada colección corresponde a una combinación de modelo y dimensión. Los IDs de vector incorporan el modelo, la dimensión y el texto, por lo que el mismo texto se puede reutilizar entre datasets procesados con la misma configuración.
 
 Para recuperar un vector por su ID:
 
@@ -135,7 +135,7 @@ Para guardarlo como JSON:
 .\.venv\Scripts\python.exe consultar_vector.py E-ID-COPIADO-DE-LA-VISTA --output vector.json
 ~~~
 
-El archivo resultados/embeddings.sqlite3 es un respaldo del almacén anterior. Las ejecuciones actuales consultan ChromaDB. migrar_sqlite_a_chroma.py sirve únicamente para importar datos de ese SQLite si se necesita reconstruir ChromaDB.
+El archivo datos/archivo_local/embeddings.sqlite3 es un respaldo del almacén anterior. Las ejecuciones actuales consultan ChromaDB. migrar_sqlite_a_chroma.py sirve únicamente para importar datos de ese SQLite si se necesita reconstruir ChromaDB.
 
 ## Usar el explorador local
 
@@ -188,7 +188,7 @@ Abre **Preparar datos de entrenamiento** para importar una fuente directamente:
 6. Elige modelo, dimensión y archivo de clave si no está configurado. Pulsa **Normalizar y calcular**.
 7. Revisa los resultados y selecciona los bloques o campos que quieres exportar a JSON, JSONL o CSV. La opción de incluir vectores agrega todos los números del vector y puede aumentar mucho el archivo.
 
-Esta importación genera su configuración y archivos normalizados bajo resultados/importaciones/<id>/, la vista bajo resultados/<nombre>/ y sus vectores en ChromaDB. No agrega automáticamente el archivo a normalizador/resultados/.
+Esta importación genera su configuración y archivos normalizados bajo datos/cargas/<id>/, la vista bajo datos/preparados/<nombre>/ y sus vectores en ChromaDB. No agrega automáticamente el archivo a datos/normalizados/.
 
 El nombre debe ser nuevo para conservar las vistas existentes. Para quitar una vista, selecciónala y pulsa **Eliminar base**. La aplicación pide confirmación; al confirmar elimina la vista y sus exportaciones, y borra el archivo de importación local si ninguna otra vista lo comparte. Los archivos fuente y resultados normalizados del proyecto normalizador permanecen. ChromaDB conserva los vectores compartidos, que podrán reutilizarse si se procesa otra vez la base.
 
@@ -204,7 +204,7 @@ La pestaña **Entrenar modelos** permite escoger cualquier vista normalizada o i
 
 La regresión informa MAE y RMSE (errores, menor es mejor) y R². La clasificación informa accuracy, balanced accuracy, F1 macro, precisión macro y recall macro. Son medidas del conjunto de prueba de esa ejecución y deben interpretarse considerando el tamaño, equilibrio y calidad de las etiquetas.
 
-Los archivos se guardan en `resultados/modelos_entrenados/`. El ZIP contiene un pipeline `joblib` con el preprocesamiento y el estimador, más métricas y predicciones. Instala las dependencias del mismo `requirements.txt` al cargar el modelo y usa joblib solo con artefactos de confianza.
+Los archivos se guardan en `datos/modelos/<id_del_modelo>/`. El ZIP contiene un pipeline `joblib` con el preprocesamiento y el estimador, más métricas y predicciones. Instala las dependencias del mismo `requirements.txt` al cargar el modelo y usa joblib solo con artefactos de confianza.
 
 La clasificación de `answer_text` interpreta cada respuesta esperada distinta como una clase. Conviene cuando existen respuestas repetidas y pocas clases. Una tarea con muchas respuestas únicas no es una clasificación útil. Para esos datasets, prepara una etiqueta de categoría apropiada o usa regresión si existe una calificación numérica.
 
@@ -218,4 +218,4 @@ Solo las fuentes con notas numéricas producen ejemplos en entrenamiento_calific
 
 ## Demos y archivos históricos
 
-resultados/_archivo_pruebas/ conserva vistas e importaciones anteriores. No se incluye al cargar la lista de bases. ejemplos/vectores/ contiene dos vectores JSON pequeños para inspección; no se usan durante el procesamiento.
+datos/archivo_local/_archivo_pruebas/ conserva vistas e importaciones anteriores. No se incluye al cargar la lista de bases. ejemplos/vectores/ contiene dos vectores JSON pequeños para inspección; no se usan durante el procesamiento.

@@ -26,8 +26,11 @@ from urllib.parse import parse_qs, urlparse
 from vector_store import ChromaVectorStore
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_RESULTS = ROOT / "resultados"
-DEFAULT_NORMALIZED = ROOT.parent / "normalizador" / "resultados"
+sys.path.insert(0, str(ROOT.parent))
+from almacenamiento import app_path, data_path, evaluation_folder, model_folder, relocated_source
+
+DEFAULT_RESULTS = data_path('preparados')
+DEFAULT_NORMALIZED = data_path('normalizados')
 RAW_CATALOG = DEFAULT_NORMALIZED / "originales_catalog.json"
 RAW_CATALOG_LOCK = threading.Lock()
 NORMALIZER_DIR = ROOT.parent / "normalizador"
@@ -100,6 +103,11 @@ input[type=text],input[type=number],input[type=search],select{min-height:42px;pa
 <header><div class="header-inner"><span class="eyebrow">Laboratorio de datos QA</span><h1>Explorador de vistas QA</h1><p>Organiza, inspecciona y prepara conjuntos de preguntas y respuestas para investigación, evaluación y entrenamiento de modelos.</p><div class="header-meta"><span>Datos locales</span><span>IDs trazables</span><span>Embeddings y similitud coseno</span></div></div></header>
 <div id="appNotice" class="app-notice" role="status" aria-live="polite"><strong id="appNoticeTitle"></strong><span id="appNoticeText"></span></div>
 <main class="wrap">
+<details class="panel" id="storageHelp">
+  <summary>¿Dónde están mis archivos?</summary>
+  <p class="muted">Abre la carpeta que necesites pegando su ruta en el explorador de archivos.</p>
+  <dl id="storageLocations"></dl><p id="storageStatus" class="small" role="status"></p>
+</details>
 <section class="panel tabs"><div class="summary"><button id="tabNormalize" class="secondary">1 · Añadir datos</button><button id="tabWorkflow" class="secondary">2 · Preparar y normalizar</button><button id="tabTrain" class="secondary">3 · Entrenar modelos</button><button id="tabExplore" class="active">4 · Explorar resultados</button></div><p class="tab-description" id="tabDescription">Consulta las bases disponibles, filtra registros y revisa sus IDs, textos, vectores y similitudes.</p></section>
 <section class="panel" id="dashboard"><div class="section-heading"><div><h2>Panorama de las bases</h2><p class="muted">Resumen de las fuentes disponibles antes de explorar o preparar un conjunto de entrenamiento.</p></div></div><div class="kpis" id="kpis"></div><div class="dash-grid" style="margin-top:18px"><section><h3 style="margin-top:0">Registros por base</h3><div id="datasetChart"></div></section><section><h3 style="margin-top:0">Cobertura de calificaciones</h3><div id="scoreChart"></div><div class="callout" id="splitCallout" style="margin-top:14px"></div></section></div></section>
 <div id="exploreView">
@@ -120,7 +128,7 @@ input[type=text],input[type=number],input[type=search],select{min-height:42px;pa
 <section class="panel" id="wfImportPanel"><h2>Flujo de trabajo para una nueva base</h2><p class="muted">Carga CSV, TSV, JSON o JSONL. Revisa la muestra, asigna los campos y procesa la base; tus datasets existentes se conservan.</p><div class="stepper"><div class="step current"><b>1</b>Archivo y vista previa</div><div class="step"><b>2</b>Asignar campos</div><div class="step"><b>3</b>Procesar</div><div class="step"><b>4</b>Exportar</div></div>
 <div class="filters"><div><label>Archivo de datos</label><input id="wfFile" type="file" accept=".csv,.tsv,.json,.jsonl,.ndjson"></div><div><label>Nombre para esta base</label><input id="wfName" type="text" placeholder="mi_dataset"></div><div><label>Ruta de registros (JSON anidado)</label><input id="wfPath" type="text" placeholder="data.*.items.*"><span class="small">Para CSV/JSONL se ignora.</span></div><div><button id="wfPreview">Cargar y previsualizar</button></div></div><div id="wfPreviewBox"></div><div id="wfSourcePager" class="summary" hidden style="margin:14px 0"><label>Filas por página <select id="wfSourcePageSize"><option>25</option><option selected>50</option><option>100</option><option>200</option></select></label><button id="wfSourcePrev" class="secondary">Anterior</button><span id="wfSourcePageInfo" class="pill"></span><label style="display:flex;align-items:center;gap:8px">Ir a página <input id="wfSourcePageNumber" type="number" min="1" value="1" style="width:90px"></label><button id="wfSourceGo" class="secondary">Ir</button><button id="wfSourceNext" class="secondary">Siguiente</button></div><div id="wfSourceTableWrap" class="table-wrap" hidden style="max-height:460px"><table><thead id="wfSourceHead"></thead><tbody id="wfSourceRows"></tbody></table></div></section>
 <section class="panel" id="wfMapPanel" hidden><h3>Paso 2 · Indica qué significa cada columna</h3><p class="muted">El catálogo revisa todos los registros. Elige la columna que corresponde a cada concepto; los campos no asignados se conservan en el archivo original.</p><div class="wf-explain"><h4>¿Qué se prepara aquí?</h4><p><strong>Entradas y características:</strong> pregunta, respuesta del estudiante y, si existe, contexto. De estos textos se calculan embeddings y similitudes.</p><p><strong>Objetivos de evaluación:</strong> respuesta esperada y calificación. Sirven como referencia para entrenar o evaluar después; no son entradas del modelo, para evitar que este vea la respuesta correcta.</p><p>Este paso <strong>no entrena un modelo</strong>: crea una tabla organizada de características y objetivos que luego puedes exportar.</p></div><div class="field-catalog"><label for="wfFieldSearch">Catálogo de campos</label><input id="wfFieldSearch" type="search" placeholder="Filtrar por nombre, tipo o ejemplo"><div class="table-wrap"><table><thead><tr><th>Campo</th><th>Tipo detectado</th><th>Presencia</th><th>Ejemplo</th><th>Asignado como</th></tr></thead><tbody id="wfFieldRows"></tbody></table></div><p id="wfFieldCount" class="small"></p></div><h4>Asigna los campos</h4><p class="muted">Pregunta y respuesta son obligatorias. Contexto es muy recomendable para calcular las características basadas en pasajes. Los demás campos son opcionales. En JSON anidado puedes escribir una ruta relativa, por ejemplo <code>../../context</code> (sube dos niveles hasta encontrar context).</p><div class="filters" id="wfMappings"></div><div class="wf-explain wf-summary" id="wfMappingSummary" aria-live="polite"></div><div class="filters"><div><label>Modelo de embeddings</label><input id="wfModel" value="text-embedding-3-small"></div><div><label>Dimensiones</label><input id="wfDims" type="number" value="1536" min="1"></div><div><label>Ruta del archivo de clave API (opcional)</label><input id="wfKeyFile" type="text" placeholder="Usa OPENAI_API_KEY si está configurada"></div><div><button id="wfProcess">Crear características y similitudes</button><p id="wfStatus" class="small" role="status" aria-live="polite"></p></div></div><p class="small">Al iniciar: se asignan IDs relacionados por registro, se generan embeddings de pregunta/respuesta/contexto, se calculan similitudes coseno y se guarda la vista en la base de datos del proyecto. Se requiere conexión y una clave API válida. La clave no se muestra ni se guarda en el proyecto.</p></section>
-<section class="panel" id="wfExportPanel" hidden><h3>Resultado del procesamiento</h3><div id="wfResult" class="summary"></div><h4>Revisar registros procesados</h4><p class="muted">Navega por páginas sin cargar todo el dataset a la vez. Para inspeccionar todos los atributos y vectores usa la exportación seleccionable de abajo.</p><div id="workflowPager" class="summary"><label>Filas por página <select id="wfPageSize"><option>50</option><option selected>100</option><option>200</option></select></label><button id="wfPrevPage" class="secondary">Anterior</button><span id="wfPageInfo" class="pill"></span><label style="display:flex;align-items:center;gap:8px">Ir a página <input id="wfPageNumber" type="number" min="1" value="1" style="width:90px"></label><button id="wfGoPage" class="secondary">Ir</button><button id="wfNextPage" class="secondary">Siguiente</button><a id="wfDownloadAll" class="pill" style="text-decoration:none" download>Descargar vista completa (JSONL)</a></div><div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Respuesta ID</th><th>Pregunta</th><th>Respuesta</th><th>Similitud Q–R</th><th>Calificación</th></tr></thead><tbody id="wfResults"></tbody></table></div><h4>Exportar conjunto para entrenamiento</h4><p>Elige qué atributos exportar. Las referencias de embeddings son compactas; los vectores completos se pueden incluir opcionalmente.</p><div class="filters" id="wfColumns"></div><div class="filters"><div><label>Formato</label><select id="wfFormat"><option>jsonl</option><option>json</option><option>csv</option></select></div><div><label><input type="checkbox" id="wfVectors"> Incluir vectores completos (archivos grandes)</label></div><div><button id="wfExport">Guardar en resultados/exportaciones</button></div></div><p class="small">En CSV, los saltos de línea internos del texto se unen con espacios para que cada respuesta ocupe una fila visible. El JSON/JSONL conserva el texto original con sus saltos.</p><p id="wfExportStatus" class="small" role="status" aria-live="polite"></p></section>
+<section class="panel" id="wfExportPanel" hidden><h3>Resultado del procesamiento</h3><div id="wfResult" class="summary"></div><h4>Revisar registros procesados</h4><p class="muted">Navega por páginas sin cargar todo el dataset a la vez. Para inspeccionar todos los atributos y vectores usa la exportación seleccionable de abajo.</p><div id="workflowPager" class="summary"><label>Filas por página <select id="wfPageSize"><option>50</option><option selected>100</option><option>200</option></select></label><button id="wfPrevPage" class="secondary">Anterior</button><span id="wfPageInfo" class="pill"></span><label style="display:flex;align-items:center;gap:8px">Ir a página <input id="wfPageNumber" type="number" min="1" value="1" style="width:90px"></label><button id="wfGoPage" class="secondary">Ir</button><button id="wfNextPage" class="secondary">Siguiente</button><a id="wfDownloadAll" class="pill" style="text-decoration:none" download>Descargar vista completa (JSONL)</a></div><div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Respuesta ID</th><th>Pregunta</th><th>Respuesta</th><th>Similitud Q–R</th><th>Calificación</th></tr></thead><tbody id="wfResults"></tbody></table></div><h4>Exportar conjunto para entrenamiento</h4><p>Elige qué atributos exportar. Las referencias de embeddings son compactas; los vectores completos se pueden incluir opcionalmente.</p><div class="filters" id="wfColumns"></div><div class="filters"><div><label>Formato</label><select id="wfFormat"><option>jsonl</option><option>json</option><option>csv</option></select></div><div><label><input type="checkbox" id="wfVectors"> Incluir vectores completos (archivos grandes)</label></div><div><button id="wfExport">Guardar en datos/exportaciones</button></div></div><p class="small">En CSV, los saltos de línea internos del texto se unen con espacios para que cada respuesta ocupe una fila visible. El JSON/JSONL conserva el texto original con sus saltos.</p><p id="wfExportStatus" class="small" role="status" aria-live="polite"></p></section>
 <section class="panel" id="modelTrainPanel" hidden><div class="section-heading"><div><h3>Entrenar un modelo supervisado</h3><p class="muted">Selecciona una vista que ya tenga características calculadas o usa la que acabas de crear. El modelo se evalúa con registros separados del ajuste.</p></div></div><div class="help-card"><div><strong>Qué aprenderá el modelo:</strong> regresión predice una calificación numérica; clasificación predice una etiqueta, por ejemplo “respondible / no respondible” o una respuesta esperada. Las métricas reflejan el conjunto de prueba y no garantizan el mismo rendimiento en datos nuevos. Si predices una respuesta o si un contexto es respondible, se quitan automáticamente las señales derivadas de la respuesta candidata para evitar que el modelo reciba la etiqueta por adelantado.</div></div><div class="filters" style="margin-top:16px"><div><label for="mlDataset">Base para entrenar</label><select id="mlDataset"></select><span class="small">Solo aparecen vistas con características y vectores listos. Las bases sin embeddings aún deben procesarse en “Preparar datos”.</span></div><div><label for="mlTask">Tipo de tarea</label><select id="mlTask"><option value="regression">Regresión · predecir una calificación numérica</option><option value="classification">Clasificación · predecir una categoría</option></select></div><div><label for="mlTarget">Objetivo que aprenderá</label><select id="mlTarget"><option value="score">Calificación</option><option value="is_unanswerable">Etiqueta: no respondible</option><option value="answer_text">Respuesta esperada (clases de texto)</option></select></div><div><label for="mlModel">Algoritmo</label><select id="mlModel"></select></div><div><label for="mlFeatures">Características de entrada</label><select id="mlFeatures"><option value="similarities">Siete similitudes coseno</option><option value="similarities_and_text">Similitudes y textos con TF-IDF</option><option value="text">Textos de pregunta, respuesta y párrafos</option><option value="embeddings_and_similarities">Embeddings completos y similitudes · hasta 1.000 registros</option><option value="embeddings">Solo embeddings completos · hasta 1.000 registros</option></select><span class="small">Los embeddings se leen desde ChromaDB. Esta opción limita la muestra para cuidar la memoria; se elige de forma aleatoria reproducible.</span></div><div><label for="mlTestSize">Registros reservados para evaluación</label><select id="mlTestSize"><option value="0.2" selected>20%</option><option value="0.25">25%</option><option value="0.3">30%</option></select></div><div><label><input type="checkbox" id="mlOptimize"> Optimizar hiperparámetros (búsqueda en rejilla)</label><span class="small">Puede tomar más tiempo, especialmente en bases grandes o con embeddings.</span></div><div><button id="mlTrain">Entrenar y evaluar</button></div></div><p class="small">Para regresión se informan MAE, RMSE y R². Para clasificación se informan accuracy, balanced accuracy, F1, precisión y recall macro. Se guardan el modelo scikit-learn, los metadatos y predicciones del conjunto de evaluación.</p><div id="mlStatus" class="small" role="status" aria-live="polite"></div><section id="mlResults" hidden><h4>Evaluación del modelo</h4><div id="mlMetrics" class="kpis"></div><div id="mlSummary" class="callout" style="margin-top:12px"></div><div class="summary" style="margin-top:14px"><a id="mlDownload" class="pill" download>Descargar paquete del modelo (.zip)</a><a id="mlPredictions" class="pill" download>Descargar predicciones de prueba (.csv)</a><a id="mlMetadata" class="pill" download>Descargar métricas y configuración (.json)</a></div><p class="small">El paquete ZIP contiene el pipeline entrenado serializado, su configuración, métricas y predicciones del conjunto de evaluación. Ábrelo únicamente con Python/joblib en un entorno de confianza.</p></section></section>
 <section class="panel" id="modelRegistry" hidden>
   <div class="section-heading"><div><h3>Modelos guardados</h3><p class="muted">Evalúa una versión con otra base, revisa sus métricas y decide cuándo habilitarla en la API.</p></div>
@@ -169,7 +177,7 @@ input[type=text],input[type=number],input[type=search],select{min-height:42px;pa
 <div><button id="normStart">Iniciar normalización</button></div>
 </div><p id="normStatus" class="small" role="status" aria-live="polite">Elige una base y ejecuta el proceso.</p>
 <section id="normSummary" hidden><h3>Resumen de la ejecución</h3><div class="summary" id="normMetrics"></div><div class="summary" style="margin-top:10px"><button id="normExploreNormalized" class="secondary" hidden>Explorar base normalizada</button></div><div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Base normalizada</th><th>Respuestas</th></tr></thead><tbody id="normRows"></tbody></table></div><p class="small" id="normOutput"></p><div class="callout"><strong>La base ya está disponible en Explorar bases como Normalizada (sin embeddings).</strong> Si también quieres similitudes y vectores, ejecuta este comando desde la carpeta <code>app</code> para calcular embeddings y similitudes; requiere que <code>OPENAI_API_KEY</code> esté configurada o que añadas <code>--api-key-file "C:\ruta\KEY.txt"</code>.<pre id="normNextCommand" class="pre"></pre></div></section>
-<details class="panel"><summary style="cursor:pointer;font-weight:700;color:#173e59">¿Cómo convierte el archivo a un formato normalizado?</summary><ol><li><strong>Lee y revisa:</strong> detecta filas y campos, y presenta una muestra y la cobertura de cada campo.</li><li><strong>Mapea:</strong> indicas dónde están la pregunta y la respuesta; contexto, respuesta esperada, calificación e ID de origen son opcionales.</li><li><strong>Estandariza:</strong> cada fila válida se convierte a un registro común. El normalizador crea IDs de contexto, pregunta, respuesta y calificación relacionados; si hay varias respuestas en una fila, crea un registro por respuesta.</li><li><strong>Organiza la salida:</strong> separa el contexto en párrafos y actualiza JSONL, CSV y el manifiesto del proyecto. Las filas sin pregunta o sin respuesta se omiten; una calificación que no se pueda convertir a número detiene el proceso con un error.</li></ol><p class="small">El archivo subido se conserva en <code>normalizador/originales/adicionales/</code> con nombre derivado de su hash SHA-256; el mapeo queda en <code>config_&lt;nombre&gt;.json</code>. Las salidas quedan en <code>normalizador/resultados/</code>, incluyendo <code>por_base/&lt;nombre&gt;.jsonl</code>, <code>contextos.jsonl</code>, <code>parrafos.jsonl</code> y <code>manifest.json</code>. Esta etapa prepara los datos; el cálculo de embeddings es posterior.</p></details>
+<details class="panel"><summary style="cursor:pointer;font-weight:700;color:#173e59">¿Cómo convierte el archivo a un formato normalizado?</summary><ol><li><strong>Lee y revisa:</strong> detecta filas y campos, y presenta una muestra y la cobertura de cada campo.</li><li><strong>Mapea:</strong> indicas dónde están la pregunta y la respuesta; contexto, respuesta esperada, calificación e ID de origen son opcionales.</li><li><strong>Estandariza:</strong> cada fila válida se convierte a un registro común. El normalizador crea IDs de contexto, pregunta, respuesta y calificación relacionados; si hay varias respuestas en una fila, crea un registro por respuesta.</li><li><strong>Organiza la salida:</strong> separa el contexto en párrafos y actualiza JSONL, CSV y el manifiesto del proyecto. Las filas sin pregunta o sin respuesta se omiten; una calificación que no se pueda convertir a número detiene el proceso con un error.</li></ol><p class="small">El archivo subido se conserva en <code>datos/originales/adicionales/</code> con nombre derivado de su hash SHA-256; el mapeo queda en <code>datos/configuraciones/</code>. Las salidas quedan en <code>datos/normalizados/</code>, incluyendo <code>por_base/&lt;nombre&gt;.jsonl</code>, <code>contextos.jsonl</code>, <code>parrafos.jsonl</code> y <code>manifest.json</code>. Esta etapa prepara los datos; el cálculo de embeddings es posterior.</p></details>
 </section>
 </div>
 <div id="deleteDialog" class="delete-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteTitle" hidden><section class="delete-dialog"><h2 id="deleteTitle">Confirmar eliminación</h2><p id="deleteMessage"></p><div class="delete-actions"><button id="deleteCancel" class="secondary">Cancelar</button><button id="deleteConfirm" class="danger">Eliminar base</button></div></section></div></main><script>
@@ -380,6 +388,16 @@ $('registryState').onclick=async()=>{
   try{await modelRequest('/api/models/state',{model_id:model.model_id,state:action[0]});await refreshRegistry();$('registryStatus').textContent='Estado actualizado.';}
   catch(error){reportError('registryStatus',error,'No se pudo cambiar el estado.');}finally{button.disabled=false;}
 };
+$('storageHelp').addEventListener('toggle',async()=>{
+  const locations=$('storageLocations'), status=$('storageStatus');
+  if(!$('storageHelp').open||locations.childElementCount)return;
+  status.textContent='Cargando rutas…';
+  try{
+    const {folders}=await modelRequest('/api/storage');
+    for(const {label,path} of folders){add(locations,'dt',label);add(add(locations,'dd'),'code',path);}
+    status.textContent='';
+  }catch(error){reportError('storageStatus',error,'No se pudieron consultar las rutas.');}
+});
 </script></body></html>'''
 
 
@@ -419,11 +437,12 @@ def normalization_status():
 
 
 def run_normalization(job_id: str, dataset: str, download: bool, custom: dict | None = None) -> None:
-    command = [sys.executable, str(NORMALIZER_SCRIPT), "--dataset", dataset]
+    command = [sys.executable, str(NORMALIZER_SCRIPT), "--dataset", dataset,
+               '--output-dir', str(AppHandler.normalized)]
     if custom:
         command.extend(["--input", str(custom["source"]), "--config", str(custom["config"])])
     elif dataset in {"boolq_train", "boolq_dev"}:
-        source = NORMALIZER_DIR / "originales" / "adicionales" / f"{dataset}.jsonl"
+        source = data_path('originales') / "adicionales" / f"{dataset}.jsonl"
         config = NORMALIZER_DIR / f"config_{dataset}.json"
         if not source.is_file() or not config.is_file():
             with NORMALIZATION_LOCK:
@@ -448,7 +467,7 @@ def run_normalization(job_id: str, dataset: str, download: bool, custom: dict | 
                     NORMALIZATION_STATE.update(status="error", message="La normalización no terminó.",
                                                error=diagnostic[-5000:])
             return
-        manifest_path = NORMALIZER_DIR / "resultados" / "manifest.json"
+        manifest_path = AppHandler.normalized / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         result = {"record_count": manifest.get("record_count", 0),
                   "context_count": manifest.get("context_count", 0),
@@ -478,7 +497,7 @@ def start_normalization(dataset: str, download: bool) -> tuple[bool, dict]:
     if not NORMALIZER_SCRIPT.is_file():
         raise FileNotFoundError(f"No se encontró el normalizador en {NORMALIZER_SCRIPT}.")
     if dataset in {"boolq_train", "boolq_dev"}:
-        source = NORMALIZER_DIR / "originales" / "adicionales" / f"{dataset}.jsonl"
+        source = data_path('originales') / "adicionales" / f"{dataset}.jsonl"
         config = NORMALIZER_DIR / f"config_{dataset}.json"
         if not source.is_file() or not config.is_file():
             raise FileNotFoundError(f"Faltan {source.name} o {config.name} en normalizador.")
@@ -563,15 +582,16 @@ def start_custom_normalization(body: dict, results_dir: Path) -> tuple[bool, dic
         job_id = uuid.uuid4().hex
         NORMALIZATION_STATE.update(job_id=job_id, status="running", dataset=dataset,
                                    message="Guardando el original y preparando la normalización…", result=None, error=None)
-    additional = NORMALIZER_DIR / "originales" / "adicionales"
+    additional = data_path('originales') / "adicionales"
     digest = hashlib.sha256()
     with source.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     stored_source = additional / f"{dataset}_{digest.hexdigest()[:12]}{source.suffix.lower()}"
-    config_path = NORMALIZER_DIR / f"config_{dataset}.json"
+    config_path = data_path('configuraciones') / f"config_{dataset}.json"
     try:
         additional.mkdir(parents=True, exist_ok=True)
+        config_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, stored_source)
         config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
         from normalizar_datasets import load_custom
@@ -591,8 +611,8 @@ def start_custom_normalization(body: dict, results_dir: Path) -> tuple[bool, dic
 
 
 class AppHandler(BaseHTTPRequestHandler):
-    results: Path
-    normalized: Path
+    results: Path = DEFAULT_RESULTS
+    normalized: Path = DEFAULT_NORMALIZED
     api_key_file: Path | None = None
     service_origins: frozenset[str] = frozenset()
     service_routes = {'/api/v1/models': 'GET', '/api/v1/predict': 'POST', '/api/v1/sentiment': 'POST'}
@@ -718,7 +738,7 @@ class AppHandler(BaseHTTPRequestHandler):
             item = load_raw_catalog()["datasets"].get(dataset_key)
         if not item:
             raise ValueError("No se encontró la base original guardada.")
-        originals_root = (NORMALIZER_DIR / "originales").resolve()
+        originals_root = (data_path('originales')).resolve()
         source = (originals_root / str(item.get("source_file", ""))).resolve()
         if originals_root not in source.parents or not source.is_file():
             raise FileNotFoundError("No se encontró el archivo original guardado.")
@@ -750,7 +770,7 @@ class AppHandler(BaseHTTPRequestHandler):
         checksum = digest.hexdigest()
         suffix = source.suffix.lower()
         saved_name = f"{name}_{checksum[:12]}{suffix}"
-        originals_root = NORMALIZER_DIR / "originales"
+        originals_root = data_path('originales')
         destination = originals_root / "adicionales" / saved_name
         additional = (originals_root / "adicionales").resolve()
         if additional not in destination.resolve().parents:
@@ -818,7 +838,7 @@ class AppHandler(BaseHTTPRequestHandler):
         source_name = metadata.get("source")
         source_path = None
         if isinstance(import_id, str) and re.fullmatch(r"[a-f0-9]{32}", import_id):
-            import_dir = self.results / "importaciones" / import_id
+            import_dir = app_path(self.results, 'cargas') / import_id
             source_path = import_dir / "originales" / str(source_name or "")
             normalized_kind = "direct_import"
         else:
@@ -838,16 +858,14 @@ class AppHandler(BaseHTTPRequestHandler):
                 archives = {"cmu_qa_v1.2": "cmu_qa_v1.2.tar.gz",
                             "mohler_v1.0": "mohler_short_answer_v1.0.tar.gz",
                             "mohler_v2.0": "mohler_short_answer_v2.0.zip"}
-                candidates = [candidate] if candidate.is_absolute() else [
-                    self.normalized.parent / "originales" / candidate,
-                    self.normalized.parent / "originales" / "adicionales" / candidate,
-                    NORMALIZER_DIR / "originales" / candidate,
-                    NORMALIZER_DIR / "originales" / "adicionales" / candidate,
+                candidates = [candidate, relocated_source(candidate), data_path('originales') / 'adicionales' / candidate.name] if candidate.is_absolute() else [
+                    data_path('originales') / candidate,
+                    data_path('originales') / "adicionales" / candidate,
                 ]
                 if name in work_roots:
-                    candidates.insert(0, self.normalized.parent / "trabajo" / work_roots[name] / candidate)
+                    candidates.insert(0, data_path('trabajo') / work_roots[name] / candidate)
                 if name in archives:
-                    candidates.append(self.normalized.parent / "originales" / archives[name])
+                    candidates.append(data_path('originales') / archives[name])
                 source_path = next((item for item in candidates if item.is_file()), None)
         return {"kind": normalized_kind,
                 "label": "Normalizada" if normalized_kind == "normalized" else
@@ -870,6 +888,13 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
+            elif parsed.path == '/api/storage':
+                folders = [('Archivos originales', data_path('originales')),
+                           ('Bases normalizadas', self.normalized), ('Datos preparados', self.results),
+                           ('Embeddings (ChromaDB)', app_path(self.results, 'chroma_db')),
+                           ('Modelos y evaluaciones', app_path(self.results, 'modelos')),
+                           ('Archivos exportados', app_path(self.results, 'exportaciones'))]
+                self.send_json({'folders': [{'label': label, 'path': str(path.resolve())} for label, path in folders]})
             elif parsed.path == "/api/datasets":
                 manifest_path = self.results / "manifest.json"
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
@@ -886,7 +911,7 @@ class AppHandler(BaseHTTPRequestHandler):
                                      "provenance": self.dataset_provenance(name, metadata)})
                 with RAW_CATALOG_LOCK:
                     raw_catalog = load_raw_catalog()
-                originals_root = (NORMALIZER_DIR / "originales").resolve()
+                originals_root = (data_path('originales')).resolve()
                 for key, item in raw_catalog["datasets"].items():
                     source = (originals_root / str(item.get("source_file", ""))).resolve()
                     if originals_root not in source.parents or not source.is_file():
@@ -953,13 +978,13 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_json({'models': list_models(self.results),
                                 'views': sorted(path.parent.name for path in self.results.glob('*/vista_respuestas.jsonl'))})
             elif parsed.path == '/api/models/evaluation-file':
-                from model_services import SAFE_ID, model_root
+                from model_services import SAFE_ID
                 model_id = params.get('model_id', [''])[0]
                 evaluation_id = params.get('evaluation_id', [''])[0]
                 if not SAFE_ID.fullmatch(model_id) or not re.fullmatch(r'[a-f0-9]{32}', evaluation_id):
                     raise ValueError('Identificador no válido.')
                 suffix = '_excluidas' if params.get('kind', [''])[0] == 'excluded' else ''
-                path = model_root(self.results) / 'evaluaciones' / model_id / f'{evaluation_id}{suffix}.csv'
+                path = evaluation_folder(self.results, model_id) / f'{evaluation_id}{suffix}.csv'
                 if not path.is_file():
                     self.send_json({'error': 'Evaluación no encontrada.'}, 404)
                     return
@@ -1038,7 +1063,7 @@ class AppHandler(BaseHTTPRequestHandler):
     def workflow_upload_dir(self, upload_id):
         if not re.fullmatch(r"[a-f0-9]{32}", str(upload_id or "")):
             raise ValueError("Carga no válida; vuelve a previsualizar el archivo.")
-        return self.results / "importaciones" / upload_id
+        return app_path(self.results, 'cargas') / upload_id
 
     def workflow_preview(self, body):
         from workflow_import import inspect_file
@@ -1104,7 +1129,7 @@ class AppHandler(BaseHTTPRequestHandler):
         if dimensions < 1 or dimensions > 3072: raise ValueError("Las dimensiones deben estar entre 1 y 3072.")
         key_path = Path(body["api_key_file"]).expanduser() if body.get("api_key_file") else self.api_key_file
         api_key = load_api_key(key_path)
-        store = ChromaVectorStore(self.results / "chroma_db", model, dimensions)
+        store = ChromaVectorStore(app_path(self.results, 'chroma_db'), model, dimensions)
         try:
             processed, scored = process_dataset(dataset, normalized, self.results, store, api_key, None)
         finally:
@@ -1116,7 +1141,7 @@ class AppHandler(BaseHTTPRequestHandler):
                                                            "model": model, "dimensions": dimensions,
                                                            "source": source.name, "import_id": body["upload_id"]}
         manifest["vector_store"] = "ChromaDB PersistentClient"
-        manifest["vector_store_path"] = "chroma_db"
+        manifest["vector_store_path"] = os.path.relpath(app_path(self.results, 'chroma_db'), self.results)
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         columns = [
             {"key":"ids", "label":"IDs de contexto, pregunta y respuesta", "default":True},
@@ -1180,8 +1205,8 @@ class AppHandler(BaseHTTPRequestHandler):
         vector_store = None
         if body.get("include_vectors"):
             from vector_store import ChromaVectorStore
-            vector_store = ChromaVectorStore(self.results / "chroma_db")
-        outdir = self.results / "exportaciones"
+            vector_store = ChromaVectorStore(app_path(self.results, 'chroma_db'))
+        outdir = app_path(self.results, 'exportaciones')
         outdir.mkdir(parents=True, exist_ok=True)
         target = outdir / f"{safe}_entrenamiento.{fmt}"
         temporary = target.with_name(target.name + ".tmp")
@@ -1270,7 +1295,7 @@ class AppHandler(BaseHTTPRequestHandler):
         temporary_manifest.replace(manifest_path)
 
         shutil.rmtree(target)
-        exports = self.results / "exportaciones"
+        exports = app_path(self.results, 'exportaciones')
         removed_exports = 0
         if exports.is_dir():
             for file in exports.glob(f"{dataset}_entrenamiento.*"):
@@ -1282,8 +1307,8 @@ class AppHandler(BaseHTTPRequestHandler):
         if isinstance(import_id, str) and re.fullmatch(r"[a-f0-9]{32}", import_id):
             still_referenced = any(item.get("import_id") == import_id
                                    for item in datasets.values() if isinstance(item, dict))
-            import_dir = (self.results / "importaciones" / import_id).resolve()
-            import_root = (self.results / "importaciones").resolve()
+            import_dir = (app_path(self.results, 'cargas') / import_id).resolve()
+            import_root = (app_path(self.results, 'cargas')).resolve()
             if not still_referenced and import_dir.parent == import_root and import_dir.is_dir():
                 shutil.rmtree(import_dir)
                 removed_import = True
@@ -1452,7 +1477,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def vector(self, params):
         embedding_id = params.get("id", [""])[0]
-        database = self.results / "chroma_db"
+        database = app_path(self.results, 'chroma_db')
         if not database.exists():
             self.send_json({"error": "No existe el almacén de vectores; primero genera una vista."}, 404)
             return
@@ -1485,8 +1510,8 @@ class AppHandler(BaseHTTPRequestHandler):
         names = {"metadata": f"{model_id}.json", "predictions": f"{model_id}_predicciones.csv"}
         if artifact not in names:
             raise ValueError("Tipo de archivo no válido.")
-        path = (self.results / "modelos_entrenados" / names[artifact]).resolve()
-        root = (self.results / "modelos_entrenados").resolve()
+        path = (model_folder(self.results, model_id) / names[artifact]).resolve()
+        root = (model_folder(self.results, model_id)).resolve()
         if root not in path.parents or not path.is_file():
             raise ValueError("No se encontró el archivo solicitado.")
         data = path.read_bytes()
@@ -1500,6 +1525,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
 
 def main():
+    global RAW_CATALOG
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS)
     parser.add_argument("--normalized-dir", type=Path, default=DEFAULT_NORMALIZED)
@@ -1507,8 +1533,11 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument('--service-origin', action='append', default=[], help='Origen exacto autorizado para la API /api/v1. Requiere QA_SERVICE_TOKEN.')
     args = parser.parse_args()
-    if not args.results_dir.is_dir():
-        parser.error(f"No existe la carpeta de resultados: {args.results_dir}")
+    try:
+        args.results_dir.mkdir(parents=True, exist_ok=True)
+        args.normalized_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        parser.error(f'No se pudo preparar la carpeta de datos: {exc}')
     if args.port < 1024 or args.port > 65535:
         parser.error("El puerto debe estar entre 1024 y 65535")
     if args.service_origin and not os.environ.get('QA_SERVICE_TOKEN', '').strip():
@@ -1519,6 +1548,7 @@ def main():
             parser.error(f'Escribe el origen completo sin ruta ni barra final: {origin}')
     AppHandler.results = args.results_dir.resolve()
     AppHandler.normalized = args.normalized_dir.resolve()
+    RAW_CATALOG = AppHandler.normalized / 'originales_catalog.json'
     AppHandler.api_key_file = args.api_key_file.resolve() if args.api_key_file else None
     AppHandler.service_origins = frozenset(args.service_origin)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), AppHandler)

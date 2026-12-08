@@ -14,6 +14,39 @@ sys.path[:0] = [str(ROOT / 'app'), str(ROOT / 'normalizador')]
 import normalizar_datasets as norm
 from workflow_import import inspect_file, read_file_page
 from model_training import train_model, NUMERIC_FEATURES, archive_model
+from almacenamiento import evaluation_folder, request_folder
+from organizar_datos import move_files, plan_moves, validate_plan
+
+
+def verify_storage(root):
+    root = root.resolve()
+    old = {name: root / 'anterior' / name for name in ('originales', 'normalizados', 'trabajo', 'preparados')}
+    destination = root / 'datos_centrales'
+    source = old['originales'] / 'base.csv'
+    model = old['preparados'] / 'modelos_entrenados' / 'modelo-1.joblib'
+    evaluation = old['preparados'] / 'modelos_entrenados' / 'evaluaciones' / 'modelo-1' / 'prueba.json'
+    for item in (source, model, evaluation):
+        item.parent.mkdir(parents=True, exist_ok=True)
+        item.write_text(item.name, encoding='utf-8')
+    moves = list(plan_moves(destination, old))
+    validate_plan(moves, destination, old)
+    assert source.exists() and not destination.exists()
+    conflict = destination / 'originales' / source.name
+    conflict.parent.mkdir(parents=True)
+    conflict.write_text('existente', encoding='utf-8')
+    try:
+        validate_plan(moves, destination, old)
+    except ValueError:
+        assert source.read_text(encoding='utf-8') == 'base.csv'
+        assert conflict.read_text(encoding='utf-8') == 'existente'
+    else:
+        raise AssertionError('El traslado aceptó sobrescribir un original')
+    conflict.unlink()
+    move_files(moves)
+    assert (destination / 'modelos' / 'modelo-1' / 'evaluaciones' / 'prueba.json').is_file()
+    assert (destination / 'modelos' / 'modelo-1' / 'modelo-1.joblib').is_file()
+    assert (destination / 'originales' / 'base.csv').read_text(encoding='utf-8') == 'base.csv'
+    print('Almacenamiento: vista previa, control de colisiones y traslado OK', flush=True)
 
 def verify_normalization(root):
     from workflow_import import write_normalized
@@ -66,6 +99,7 @@ def main():
             compile(path.read_text(encoding='utf-8-sig'), str(path), 'exec')
     with tempfile.TemporaryDirectory(prefix='qa_check_') as temporary:
         root = Path(temporary)
+        verify_storage(root)
         for separator in (',', ';'):
             source = root / 'input.csv'
             source.write_text(f'question{separator}answer\n"Pregunta, con coma"{separator}"Respuesta; con punto y coma"\n', encoding='utf-8-sig')
@@ -111,6 +145,10 @@ def main():
             else:
                 raise AssertionError('El servidor no arrancó')
             print('Arranque desde terminal y respuesta HTTP OK', flush=True)
+            with urllib.request.urlopen('http://127.0.0.1:18768/api/storage', timeout=10) as response:
+                places = {item['label']: Path(item['path']) for item in json.load(response)['folders']}
+                assert places['Datos preparados'] == root.resolve()
+                assert places['Modelos y evaluaciones'] == root.resolve() / 'modelos_entrenados'
             verify_service_http(origin, token, prediction_body)
         finally:
             subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], capture_output=True) if sys.platform == 'win32' else process.terminate()
@@ -155,7 +193,7 @@ def verify_model_services(root):
         raise AssertionError('Se aceptó la copia de la base de ajuste como evaluación independiente')
     report = evaluate_model(root, model_id, 'evaluacion')
     assert report['records'] == 20 and report['excluded_question_overlap'] == 2
-    excluded = root / 'modelos_entrenados' / 'evaluaciones' / model_id / (report['evaluation_id'] + '_excluidas.csv')
+    excluded = evaluation_folder(root, model_id) / (report['evaluation_id'] + '_excluidas.csv')
     assert excluded.read_text(encoding='utf-8-sig').splitlines()[1:] == [
         '1,evaluacion-38,question_overlap', '2,evaluacion-39,question_overlap']
     assert report['evaluation_sample_sha256'] == list_models(root)[0]['evaluations'][0]['evaluation_sample_sha256']
@@ -166,7 +204,7 @@ def verify_model_services(root):
     assert list_models(root, published_only=True)[0]['model_id'] == model_id
     result = predict(root, body)
     assert result['model_version'] == model['model_version'] and result['prediction'] > 2.5
-    log_file = root / 'modelos_entrenados' / 'solicitudes' / (result['request_id'] + '.json')
+    log_file = request_folder(root) / (result['request_id'] + '.json')
     assert json.loads(log_file.read_text(encoding='utf-8'))['training_view_sha256'] == model['view_sha256']
     change_state(root, model_id, 'retired')
     assert list_models(root, published_only=True) == []

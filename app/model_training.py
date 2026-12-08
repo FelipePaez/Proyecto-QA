@@ -14,6 +14,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import sklearn
+from almacenamiento import app_path, model_folder
 from model_provenance import question_fingerprint, score_scale, sha256_file, write_json
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import ExtraTreesClassifier, ExtraTreesRegressor, RandomForestClassifier, RandomForestRegressor
@@ -279,7 +280,7 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
         all_ids = [embedding_id for values in ids_by_kind.values() for embedding_id in values if embedding_id]
         if not all_ids:
             raise ValueError("Esta base no tiene referencias a embeddings. Genera primero los embeddings desde el flujo de datos.")
-        store = ChromaVectorStore(results_dir / "chroma_db")
+        store = ChromaVectorStore(app_path(results_dir, 'chroma_db'))
         try:
             vector_map = store.get_many(all_ids)
         finally:
@@ -352,9 +353,9 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
     embedding_model, embedding_dimensions = next(iter(embedding_specs)) if len(embedding_specs) == 1 else (None, None)
     context_columns = [key for key in feature_keys if 'centroid' in key or 'nearest' in key]
     context_observed = any(x_train[key].replace('', np.nan).notna().any() for key in context_columns)
-    model_dir = results_dir / "modelos_entrenados"
-    model_dir.mkdir(parents=True, exist_ok=True)
     model_id = f"{dataset}_{task}_{target}_{uuid.uuid4().hex[:8]}"
+    model_dir = model_folder(results_dir, model_id, writing=True)
+    model_dir.mkdir(parents=True, exist_ok=False)
     model_path = model_dir / f"{model_id}.joblib"
     manifest_path = model_dir / f"{model_id}.json"
     partition_path = model_dir / f'{model_id}_particiones.json'
@@ -408,7 +409,7 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
 def archive_model(results_dir: Path, model_id: str) -> Path:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}", model_id):
         raise ValueError("Identificador de modelo no válido.")
-    root = (results_dir / "modelos_entrenados").resolve()
+    root = model_folder(results_dir, model_id).resolve()
     model = root / f"{model_id}.joblib"
     metadata = root / f"{model_id}.json"
     predictions = root / f"{model_id}_predicciones.csv"

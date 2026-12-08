@@ -15,6 +15,7 @@ import json
 import math
 import re
 import shutil
+import sys
 import tarfile
 import urllib.request
 import urllib.parse
@@ -23,7 +24,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_OUTPUT = ROOT / "resultados"
+sys.path.insert(0, str(ROOT.parent))
+from almacenamiento import data_path
+
+DEFAULT_OUTPUT = data_path('normalizados')
 SCHEMA_VERSION = "1.1"
 SOURCES = {
     "squad2_train.json": "https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v2.0.json",
@@ -722,7 +726,9 @@ def main() -> None:
     parser.add_argument("--config", type=Path, help="Configuración JSON de mapeo del archivo adicional")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT,
                         help="Carpeta de salida para las bases normalizadas (default: resultados)")
-    parser.add_argument("--work-dir", type=Path, default=ROOT / "trabajo",
+    parser.add_argument('--originals-dir', type=Path, default=data_path('originales'),
+                        help='Carpeta con los archivos originales')
+    parser.add_argument("--work-dir", type=Path, default=data_path('trabajo'),
                         help="Carpeta para extracciones y archivos intermedios")
     args = parser.parse_args()
     if args.input and args.url:
@@ -749,7 +755,7 @@ def main() -> None:
 
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    originals, work = ROOT / "originales", args.work_dir.resolve()
+    originals, work = args.originals_dir.resolve(), args.work_dir.resolve()
     source_names = {source for dataset in selected_datasets
                     for source in DATASET_SOURCES[dataset]}
     fetch_sources(originals, args.download, sorted(source_names))

@@ -20,8 +20,11 @@ from pathlib import Path
 from vector_store import ChromaVectorStore
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_NORMALIZED = ROOT.parent / "normalizador" / "resultados"
-DEFAULT_OUTPUT = ROOT / "resultados"
+sys.path.insert(0, str(ROOT.parent))
+from almacenamiento import app_path, data_path
+
+DEFAULT_NORMALIZED = data_path('normalizados')
+DEFAULT_OUTPUT = data_path('preparados')
 MODEL_DEFAULT = "text-embedding-3-small"
 DIMENSIONS_DEFAULT = 1536
 BATCH_SIZE = 256
@@ -59,9 +62,10 @@ def normalized_root(path: Path) -> Path:
     path = path.resolve()
     if (path / "por_base").is_dir():
         return path
-    if (path / "resultados" / "por_base").is_dir():
-        return path / "resultados"
-    raise FileNotFoundError(f"No encuentro resultados/por_base dentro de: {path}")
+    for candidate in ('normalizados', 'resultados'):
+        if (path / candidate / 'por_base').is_dir():
+            return path / candidate
+    raise FileNotFoundError(f"No encuentro una carpeta por_base con datos normalizados en: {path}")
 
 
 def paragraphs_from_context(text: str | None) -> list[str]:
@@ -444,7 +448,7 @@ def main() -> int:
             raise FileNotFoundError(f"No hay archivos JSONL por base en {base_dir}")
         api_key = load_api_key(args.api_key_file)
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        store = ChromaVectorStore(args.output_dir / "chroma_db", args.model, args.dimensions)
+        store = ChromaVectorStore(app_path(args.output_dir, 'chroma_db'), args.model, args.dimensions)
         summary = {}
         try:
             for dataset in datasets:
@@ -466,7 +470,7 @@ def main() -> int:
         datasets_manifest.update(summary)
         manifest = {"source_normalized_dir": str(normalized), "datasets": datasets_manifest,
                     "vector_store": "ChromaDB PersistentClient",
-                    "vector_store_path": "chroma_db",
+                    "vector_store_path": os.path.relpath(app_path(args.output_dir, 'chroma_db'), args.output_dir),
                     "collection": ChromaVectorStore._collection_name(args.model, args.dimensions)}
         manifest_path.write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

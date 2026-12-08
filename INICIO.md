@@ -14,8 +14,9 @@ Abre http://127.0.0.1:8768 en tu navegador. Mantén la terminal abierta; Ctrl+C 
 ## Organización
 
 - `qa.py`: entrada única desde terminal.
-- `app/`: interfaz web, embeddings y entrenamiento. `app/resultados/` conserva vistas, ChromaDB y modelos entrenados.
-- `normalizador/`: lectura y normalización. Sus fuentes están en `originales/` y sus salidas en `resultados/`.
+- `app/`: interfaz web, embeddings y entrenamiento.
+- `normalizador/`: lectura, limpieza y normalización.
+- `datos/`: originales, bases normalizadas, vectores y modelos. La interfaz muestra las rutas en **Dónde están mis archivos**.
 - `requirements.txt`: instalación de dependencias desde la raíz.
 
 ```powershell
@@ -31,4 +32,4 @@ Pearson compara calificaciones reales y predichas en la evaluación de regresió
 
 ## Llevar el proyecto a otro equipo
 
-Instala las dependencias en un entorno nuevo; no copies `.venv`. Git contiene código y configuraciones, pero no las bases y resultados locales. Para conservar tus datos, copia `normalizador/originales`, `normalizador/resultados` y `app/resultados` con el servidor detenido. Configura la clave API en el equipo de destino para generar embeddings nuevos.
+Instala las dependencias en un entorno nuevo y copia `datos/` con el servidor detenido para conservar originales, vistas, vectores y modelos. Si guardas `datos/` fuera del proyecto, inicia con `python qa.py --datos "D:\Proyecto QA\datos" servir --port 8768`. Configura la clave API en el equipo de destino para generar embeddings nuevos.

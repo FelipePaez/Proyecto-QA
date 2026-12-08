@@ -79,7 +79,7 @@ El repositorio no trae los archivos de datos. Descarga y procesa la partición `
 app/.venv/bin/python normalizador/normalizar_datasets.py --dataset squad2_dev --download
 ```
 
-El original se guarda localmente en `normalizador/originales/`; las salidas estandarizadas se crean en `normalizador/resultados/`. Estas carpetas están excluidas de Git. Para normalizar otra base integrada, sustituye `squad2_dev` por el nombre admitido, por ejemplo `squad2_train`, `cmu_qa_v1.2`, `mohler_v1.0`, `mohler_v2.0`, `roars_2class` o `roars_3class`. Para descargar varias fuentes, revisa sus condiciones de uso y ejecuta el normalizador con la opción `--download`.
+El original se guarda localmente en `datos/originales/`; las salidas estandarizadas se crean en `datos/normalizados/`. Estas carpetas están excluidas de Git. Para normalizar otra base integrada, sustituye `squad2_dev` por el nombre admitido, por ejemplo `squad2_train`, `cmu_qa_v1.2`, `mohler_v1.0`, `mohler_v2.0`, `roars_2class` o `roars_3class`. Para descargar varias fuentes, revisa sus condiciones de uso y ejecuta el normalizador con la opción `--download`.
 
 También puedes cargar un archivo propio desde la pestaña **Añadir / normalizar bases**. Allí puedes guardarlo como original sin modificar o mapear sus campos y crear una exportación normalizada.
 
@@ -133,40 +133,44 @@ Abre la pestaña **Entrenar modelos**. Puedes seleccionar cualquier vista normal
 4. Si lo deseas, activa la búsqueda de hiperparámetros. Compara configuraciones usando validación cruzada dentro de los datos de entrenamiento y puede tardar más.
 5. Pulsa **Entrenar y evaluar**. La interfaz muestra métricas, número de registros usados y omitidos y habilita la descarga.
 
-Se generan un pipeline `joblib`, un JSON con métricas y configuración y un CSV con las predicciones del conjunto de evaluación. Los archivos se guardan en `app/resultados/modelos_entrenados/`; puedes descargar el paquete ZIP y también las métricas y predicciones individuales. El pipeline incluye el preprocesamiento (imputación, escalado y TF-IDF), así que recibe los mismos campos de características en inferencia.
+Se generan un pipeline `joblib`, un JSON con métricas y configuración y un CSV con las predicciones del conjunto de evaluación. Los archivos se guardan en `datos/modelos/`; puedes descargar el paquete ZIP y también las métricas y predicciones individuales. El pipeline incluye el preprocesamiento (imputación, escalado y TF-IDF), así que recibe los mismos campos de características en inferencia.
 
 Los modelos clasifican etiquetas existentes: no redactan respuestas nuevas. La opción `Respuesta esperada` funciona como clasificación solo si varias filas comparten las mismas respuestas; si casi todas son distintas, el objetivo no es adecuado. Evalúa la distribución y calidad de las etiquetas antes de interpretar las métricas.
 
 ## Dónde se guardan los datos
 
-| Carpeta | Contenido | ¿Se publica en Git? |
-|---|---|---|
-| `normalizador/originales/` | Fuentes originales descargadas o agregadas | No |
-| `normalizador/resultados/` | CSV, JSONL y manifiestos normalizados | No |
-| `app/resultados/` | Vistas, vectores, ChromaDB y exportaciones | No |
-| `normalizador/` | Normalizador, configuraciones de ejemplo y documentación | Sí |
-| `app/` | Aplicación, scripts, dependencias y documentación | Sí |
+| Carpeta local | Contenido |
+|---|---|
+| `datos/originales/` | Archivos tal como llegaron |
+| `datos/normalizados/` | Registros con ID, contextos, párrafos y un JSONL y CSV por base |
+| `datos/preparados/` | Una vista por dataset con similitudes y objetivos de entrenamiento |
+| `datos/chroma_db/` | Vectores almacenados en ChromaDB |
+| `datos/modelos/<id>/` | Modelo, configuración, particiones, predicciones y evaluaciones |
+| `datos/exportaciones/` | Archivos exportados desde la interfaz |
+| `datos/solicitudes/` | Historial de predicciones individuales, cuando existan |
+| `datos/cargas/` y `datos/configuraciones/` | Cargas y sus vistas previas, y mapeos guardados desde la interfaz |
+| `datos/trabajo/` y `datos/archivo_local/` | Archivos intermedios y copias históricas conservadas |
 
-Para reconstruir resultados, conserva los archivos originales en tu copia local y vuelve a ejecutar los comandos. Los datos normalizados se pueden regenerar.
+Git conserva el código, los ejemplos y la documentación. Para llevar a otro equipo tus originales, vectores y modelos, detén el servidor y copia la carpeta `datos/` completa. En la interfaz, **Dónde están mis archivos** muestra las rutas activas.
+
+Para usar otra ubicación, pon `--datos` antes del comando o configura `QA_DATA_DIR` para toda la sesión:
+
+```powershell
+python qa.py --datos "D:\Proyecto QA\datos" servir --port 8768
+```
+
+Si tienes una instalación anterior, cierra el servidor y ejecuta `python qa.py organizar-datos` para revisar el plan. Luego ejecuta `python qa.py organizar-datos --aplicar` para mover los archivos en la misma unidad. Si un destino ya existe, el traslado se detiene. Para usar otra unidad, copia `datos/` una vez organizado y arranca con `--datos`.
 
 ## Estructura del repositorio
 
 ```text
 Proyecto-QA/
-├── Proyecto_QA.code-workspace
+├── qa.py                         # terminal del proyecto
 ├── README.md
-├── normalizador/
-│   ├── normalizar_datasets.py
-│   ├── buscar.py
-│   ├── config_*.json
-│   ├── originales/              # local, no versionado
-│   └── resultados/              # local, no versionado
-└── app/
-    ├── app_interactiva.py
-    ├── preparar_vistas.py
-    ├── vector_store.py
-    ├── requirements.txt
-    └── resultados/               # local, no versionado
+├── normalizador/                 # ingestión, limpieza y búsqueda
+├── app/                          # interfaz, embeddings y modelos
+├── documentacion/                # informes y evidencias de verificación
+└── datos/                        # archivos locales de trabajo
 ```
 
 ## Ayuda y documentación

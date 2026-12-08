@@ -37,18 +37,18 @@ $audit = Join-Path ([IO.Path]::GetTempPath()) ('qa-entrega-' + [guid]::NewGuid()
 python qa.py normalizar --dataset all --no-download --output-dir "$audit/all" --work-dir "$audit/trabajo"
 foreach ($split in @('train', 'dev')) {
     python qa.py normalizar --dataset "boolq_$split" --no-download `
-        --input "normalizador/originales/adicionales/boolq_$split.jsonl" `
+        --input "datos/originales/adicionales/boolq_$split.jsonl" `
         --config "normalizador/config_boolq_$split.json" --output-dir "$audit/boolq_$split"
 }
 $base = 'final_parametros_contextualizado_pruebas_coma'
 python qa.py normalizar --dataset $base --no-download `
-    --input "normalizador/originales/adicionales/${base}_75da21fa2dab.csv" `
+    --input "datos/originales/adicionales/${base}_75da21fa2dab.csv" `
     --config "normalizador/config_$base.json" --output-dir "$audit/$base"
 python normalizador/auditar_entrega.py `
     --manifests "$audit/all/manifest.json" "$audit/boolq_train/manifest.json" `
         "$audit/boolq_dev/manifest.json" "$audit/$base/manifest.json" `
-    --views app/resultados/prueba_parametrizada/vista_respuestas.jsonl `
-        "app/resultados/${base}_75da21fa2dab/vista_respuestas.jsonl" `
+    --views datos/preparados/prueba_parametrizada/vista_respuestas.jsonl `
+        "datos/preparados/${base}_75da21fa2dab/vista_respuestas.jsonl" `
     --report "$audit/evidencia_resultado_2.json"
 python verificar.py
 ```

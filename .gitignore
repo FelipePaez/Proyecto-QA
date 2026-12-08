@@ -13,9 +13,9 @@ __pycache__/
 
 # Datasets originales: se descargan bajo demanda o los aporta el usuario
 /normalizador/originales/*
-!/normalizador/originales/.gitkeep
 
 # Datos generados, embeddings, bases vectoriales, cargas y archivos temporales
+/datos/
 /normalizador/resultados/
 /normalizador/trabajo/
 /app/resultados/

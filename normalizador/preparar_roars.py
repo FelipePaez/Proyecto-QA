@@ -2,11 +2,15 @@
 """Prepare anonymized answer rows from the ROARS source CSV."""
 import argparse
 import csv
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_SOURCE = ROOT / "originales" / "roars_dataset" / "ROARS.csv"
-DEFAULT_OUTPUT = ROOT / "originales" / "adicionales" / "ROARS_answered.csv"
+sys.path.insert(0, str(ROOT.parent))
+from almacenamiento import data_path
+
+DEFAULT_SOURCE = data_path('originales') / 'roars_dataset' / 'ROARS.csv'
+DEFAULT_OUTPUT = data_path('trabajo') / 'ROARS_answered.csv'
 FIELDS = ["source_record_id", "question_source_id", "story", "question_num",
           "story_text", "passage_text", "question_text", "student_answer",
           "2class_human_groundtruth", "3class_human_groundtruth"]

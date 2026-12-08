@@ -62,6 +62,6 @@ Invoke-RestMethod http://127.0.0.1:8768/api/v1/sentiment -Method Post `
 - [Evidencia de las corridas](evidencia_resultado_3.json), con versiones, huellas, métricas, línea base y los casos de sentimiento.
 - `python verificar.py` comprueba el ciclo de aprobación y retiro, la trazabilidad de predicción, el rechazo de una copia del dataset como evaluación y los endpoints con token y CORS. La publicación de prueba se hace con artefactos temporales.
 - Se comprobó con los vectores locales que la inferencia recupera la similitud pregunta-respuesta de una fila de Mohler y el mismo párrafo cercano a la pregunta en una fila de BoolQ.
-- `python verificar_resultado_3.py --report documentacion/evidencia_resultado_3.json` vuelve a entrenar los tres modelos usando las vistas completas presentes en este equipo. Cada ejecución genera nuevos IDs de modelo y nuevos informes locales bajo `app/resultados/modelos_entrenados/`.
+- `python verificar_resultado_3.py --report documentacion/evidencia_resultado_3.json` vuelve a entrenar los tres modelos usando las vistas completas presentes en este equipo. Cada ejecución genera nuevos IDs de modelo y nuevos informes locales bajo `datos/modelos/`.
 
 La conexión con la web externa, el LMS y el EGD, el piloto en otro equipo y las pruebas de rendimiento corresponden al Resultado 4.
