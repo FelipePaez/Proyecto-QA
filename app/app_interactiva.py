@@ -8,8 +8,10 @@ import base64
 import csv
 import heapq
 import hashlib
+import hmac
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -120,6 +122,30 @@ input[type=text],input[type=number],input[type=search],select{min-height:42px;pa
 <section class="panel" id="wfMapPanel" hidden><h3>Paso 2 · Indica qué significa cada columna</h3><p class="muted">El catálogo revisa todos los registros. Elige la columna que corresponde a cada concepto; los campos no asignados se conservan en el archivo original.</p><div class="wf-explain"><h4>¿Qué se prepara aquí?</h4><p><strong>Entradas y características:</strong> pregunta, respuesta del estudiante y, si existe, contexto. De estos textos se calculan embeddings y similitudes.</p><p><strong>Objetivos de evaluación:</strong> respuesta esperada y calificación. Sirven como referencia para entrenar o evaluar después; no son entradas del modelo, para evitar que este vea la respuesta correcta.</p><p>Este paso <strong>no entrena un modelo</strong>: crea una tabla organizada de características y objetivos que luego puedes exportar.</p></div><div class="field-catalog"><label for="wfFieldSearch">Catálogo de campos</label><input id="wfFieldSearch" type="search" placeholder="Filtrar por nombre, tipo o ejemplo"><div class="table-wrap"><table><thead><tr><th>Campo</th><th>Tipo detectado</th><th>Presencia</th><th>Ejemplo</th><th>Asignado como</th></tr></thead><tbody id="wfFieldRows"></tbody></table></div><p id="wfFieldCount" class="small"></p></div><h4>Asigna los campos</h4><p class="muted">Pregunta y respuesta son obligatorias. Contexto es muy recomendable para calcular las características basadas en pasajes. Los demás campos son opcionales. En JSON anidado puedes escribir una ruta relativa, por ejemplo <code>../../context</code> (sube dos niveles hasta encontrar context).</p><div class="filters" id="wfMappings"></div><div class="wf-explain wf-summary" id="wfMappingSummary" aria-live="polite"></div><div class="filters"><div><label>Modelo de embeddings</label><input id="wfModel" value="text-embedding-3-small"></div><div><label>Dimensiones</label><input id="wfDims" type="number" value="1536" min="1"></div><div><label>Ruta del archivo de clave API (opcional)</label><input id="wfKeyFile" type="text" placeholder="Usa OPENAI_API_KEY si está configurada"></div><div><button id="wfProcess">Crear características y similitudes</button><p id="wfStatus" class="small" role="status" aria-live="polite"></p></div></div><p class="small">Al iniciar: se asignan IDs relacionados por registro, se generan embeddings de pregunta/respuesta/contexto, se calculan similitudes coseno y se guarda la vista en la base de datos del proyecto. Se requiere conexión y una clave API válida. La clave no se muestra ni se guarda en el proyecto.</p></section>
 <section class="panel" id="wfExportPanel" hidden><h3>Resultado del procesamiento</h3><div id="wfResult" class="summary"></div><h4>Revisar registros procesados</h4><p class="muted">Navega por páginas sin cargar todo el dataset a la vez. Para inspeccionar todos los atributos y vectores usa la exportación seleccionable de abajo.</p><div id="workflowPager" class="summary"><label>Filas por página <select id="wfPageSize"><option>50</option><option selected>100</option><option>200</option></select></label><button id="wfPrevPage" class="secondary">Anterior</button><span id="wfPageInfo" class="pill"></span><label style="display:flex;align-items:center;gap:8px">Ir a página <input id="wfPageNumber" type="number" min="1" value="1" style="width:90px"></label><button id="wfGoPage" class="secondary">Ir</button><button id="wfNextPage" class="secondary">Siguiente</button><a id="wfDownloadAll" class="pill" style="text-decoration:none" download>Descargar vista completa (JSONL)</a></div><div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Respuesta ID</th><th>Pregunta</th><th>Respuesta</th><th>Similitud Q–R</th><th>Calificación</th></tr></thead><tbody id="wfResults"></tbody></table></div><h4>Exportar conjunto para entrenamiento</h4><p>Elige qué atributos exportar. Las referencias de embeddings son compactas; los vectores completos se pueden incluir opcionalmente.</p><div class="filters" id="wfColumns"></div><div class="filters"><div><label>Formato</label><select id="wfFormat"><option>jsonl</option><option>json</option><option>csv</option></select></div><div><label><input type="checkbox" id="wfVectors"> Incluir vectores completos (archivos grandes)</label></div><div><button id="wfExport">Guardar en resultados/exportaciones</button></div></div><p class="small">En CSV, los saltos de línea internos del texto se unen con espacios para que cada respuesta ocupe una fila visible. El JSON/JSONL conserva el texto original con sus saltos.</p><p id="wfExportStatus" class="small" role="status" aria-live="polite"></p></section>
 <section class="panel" id="modelTrainPanel" hidden><div class="section-heading"><div><h3>Entrenar un modelo supervisado</h3><p class="muted">Selecciona una vista que ya tenga características calculadas o usa la que acabas de crear. El modelo se evalúa con registros separados del ajuste.</p></div></div><div class="help-card"><div><strong>Qué aprenderá el modelo:</strong> regresión predice una calificación numérica; clasificación predice una etiqueta, por ejemplo “respondible / no respondible” o una respuesta esperada. Las métricas reflejan el conjunto de prueba y no garantizan el mismo rendimiento en datos nuevos. Si predices una respuesta o si un contexto es respondible, se quitan automáticamente las señales derivadas de la respuesta candidata para evitar que el modelo reciba la etiqueta por adelantado.</div></div><div class="filters" style="margin-top:16px"><div><label for="mlDataset">Base para entrenar</label><select id="mlDataset"></select><span class="small">Solo aparecen vistas con características y vectores listos. Las bases sin embeddings aún deben procesarse en “Preparar datos”.</span></div><div><label for="mlTask">Tipo de tarea</label><select id="mlTask"><option value="regression">Regresión · predecir una calificación numérica</option><option value="classification">Clasificación · predecir una categoría</option></select></div><div><label for="mlTarget">Objetivo que aprenderá</label><select id="mlTarget"><option value="score">Calificación</option><option value="is_unanswerable">Etiqueta: no respondible</option><option value="answer_text">Respuesta esperada (clases de texto)</option></select></div><div><label for="mlModel">Algoritmo</label><select id="mlModel"></select></div><div><label for="mlFeatures">Características de entrada</label><select id="mlFeatures"><option value="similarities">Siete similitudes coseno</option><option value="similarities_and_text">Similitudes y textos con TF-IDF</option><option value="text">Textos de pregunta, respuesta y párrafos</option><option value="embeddings_and_similarities">Embeddings completos y similitudes · hasta 1.000 registros</option><option value="embeddings">Solo embeddings completos · hasta 1.000 registros</option></select><span class="small">Los embeddings se leen desde ChromaDB. Esta opción limita la muestra para cuidar la memoria; se elige de forma aleatoria reproducible.</span></div><div><label for="mlTestSize">Registros reservados para evaluación</label><select id="mlTestSize"><option value="0.2" selected>20%</option><option value="0.25">25%</option><option value="0.3">30%</option></select></div><div><label><input type="checkbox" id="mlOptimize"> Optimizar hiperparámetros (búsqueda en rejilla)</label><span class="small">Puede tomar más tiempo, especialmente en bases grandes o con embeddings.</span></div><div><button id="mlTrain">Entrenar y evaluar</button></div></div><p class="small">Para regresión se informan MAE, RMSE y R². Para clasificación se informan accuracy, balanced accuracy, F1, precisión y recall macro. Se guardan el modelo scikit-learn, los metadatos y predicciones del conjunto de evaluación.</p><div id="mlStatus" class="small" role="status" aria-live="polite"></div><section id="mlResults" hidden><h4>Evaluación del modelo</h4><div id="mlMetrics" class="kpis"></div><div id="mlSummary" class="callout" style="margin-top:12px"></div><div class="summary" style="margin-top:14px"><a id="mlDownload" class="pill" download>Descargar paquete del modelo (.zip)</a><a id="mlPredictions" class="pill" download>Descargar predicciones de prueba (.csv)</a><a id="mlMetadata" class="pill" download>Descargar métricas y configuración (.json)</a></div><p class="small">El paquete ZIP contiene el pipeline entrenado serializado, su configuración, métricas y predicciones del conjunto de evaluación. Ábrelo únicamente con Python/joblib en un entorno de confianza.</p></section></section>
+<section class="panel" id="modelRegistry" hidden>
+  <div class="section-heading"><div><h3>Modelos guardados</h3><p class="muted">Evalúa una versión con otra base, revisa sus métricas y decide cuándo habilitarla en la API.</p></div>
+  <button class="secondary" id="refreshRegistry">Actualizar</button></div>
+  <div class="filters"><div><label for="registryModel">Modelo y versión</label><select id="registryModel"></select></div>
+  <div><label for="registryDataset">Base independiente para evaluación</label><select id="registryDataset"></select></div>
+  <div><button id="registryEvaluate">Evaluar sin reentrenar</button></div>
+  <div><button class="secondary" id="registryState" hidden></button></div></div>
+  <p id="registryStatus" role="status" aria-live="polite" class="small"></p>
+  <p id="registryDetails" class="muted"></p>
+  <div id="registryEvaluations"></div>
+  <section id="registryTrial" hidden>
+    <h4>Probar una pregunta nueva</h4>
+    <p class="muted">Usa el modelo seleccionado con una pregunta que no aparezca en la fuente de entrenamiento. Obtendrás una predicción individual sin recalcular las métricas del modelo.</p>
+    <form id="trialForm">
+      <div class="filters"><div><label for="trialQuestion">Pregunta nueva</label><textarea id="trialQuestion" required maxlength="6000" rows="2"></textarea></div>
+      <div id="trialAnswerField"><label for="trialAnswer">Respuesta a calificar</label><textarea id="trialAnswer" maxlength="6000" rows="2"></textarea></div>
+      <div id="trialContextField"><label for="trialContext">Contexto</label><textarea id="trialContext" maxlength="24000" rows="2"></textarea></div></div>
+      <button id="trialSubmit">Obtener predicción</button>
+    </form>
+    <p id="trialStatus" class="small" role="status" aria-live="polite"></p>
+    <div id="trialResult"></div>
+  </section>
+  <section id="registryComparison" hidden><h4>Comparación de regresores</h4><p class="muted">Cada tabla reúne modelos evaluados sobre las mismas respuestas y notas reales.</p><div id="registryComparisonTables"></div></section>
+</section>
 </div>
 <div id="normalizeView" hidden>
 <section class="panel"><h2>Añadir o preparar una base de datos</h2>
@@ -216,7 +242,7 @@ async function loadNormalizationStatus(){const response=await fetch('/api/normal
 function updateNormalizationCommand(dataset=$('normDataset').value){$('normNextCommand').textContent=`.\\.venv\\Scripts\\python.exe preparar_vistas.py --dataset ${dataset}`}
 $('normDataset').addEventListener('change',updateNormalizationCommand);updateNormalizationCommand();$('normExploreNormalized').addEventListener('click',async()=>{if(!lastNormalizedDataset)return;await refreshDatasets();const normalView=datasetCatalog.find(item=>item.name===lastNormalizedDataset);$('dataset').value=normalView?normalView.name:`normalized::${lastNormalizedDataset}`;configureExplorerMode();tab('explore');await search();$('exploreView').scrollIntoView({behavior:'smooth'})});
 $('normStart').addEventListener('click',async()=>{const button=$('normStart');button.disabled=true;$('normStatus').className='small';$('normStatus').textContent='Enviando solicitud…';$('normSummary').hidden=true;try{const response=await fetch('/api/normalize/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:$('normDataset').value,download:$('normDownload').checked})});const state=await response.json();if(!response.ok)throw Error(state.error||state.message||`El servidor respondió ${response.status}.`);renderNormalizationState(state)}catch(e){button.disabled=false;$('normStatus').className='small err';$('normStatus').textContent='No se pudo iniciar: '+e.message}});
-function tab(which){const copy={explore:'Consulta las bases disponibles, filtra registros y revisa sus IDs, textos, vectores y similitudes.',workflow:'Asigna los campos, estandariza registros y calcula características para entrenar.',train:'Elige una vista procesada, define objetivo y modelo, evalúa resultados y descarga el artefacto.',normalize:'Incorpora un archivo nuevo como original o normalízalo para convertirlo al formato común.'};const inWorkflow=which==='workflow'||which==='train';$('exploreView').hidden=which!=='explore';$('workflowView').hidden=!inWorkflow;$('normalizeView').hidden=which!=='normalize';$('dashboard').hidden=which!=='explore';$('wfImportPanel').hidden=which==='train';if(which==='train'){$('wfMapPanel').hidden=true;$('wfExportPanel').hidden=true;$('modelTrainPanel').hidden=false}else if(which==='workflow'){$('modelTrainPanel').hidden=true}$('tabExplore').className=which==='explore'?'active':'secondary';$('tabWorkflow').className=which==='workflow'?'active':'secondary';$('tabTrain').className=which==='train'?'active':'secondary';$('tabNormalize').className=which==='normalize'?'active':'secondary';$('tabDescription').textContent=copy[which]}$('tabExplore').onclick=()=>tab('explore');$('tabWorkflow').onclick=()=>tab('workflow');$('tabTrain').onclick=()=>{configureMlTask($('mlTask').value||'regression',true);tab('train')};$('tabNormalize').onclick=()=>tab('normalize');$('dataset').addEventListener('change',()=>{ $('detailPanel').hidden=true; });
+function tab(which){$('modelRegistry').hidden=which!=='train';if(which==='train')refreshRegistry();const copy={explore:'Consulta las bases disponibles, filtra registros y revisa sus IDs, textos, vectores y similitudes.',workflow:'Asigna los campos, estandariza registros y calcula características para entrenar.',train:'Elige una vista procesada, define objetivo y modelo, evalúa resultados y descarga el artefacto.',normalize:'Incorpora un archivo nuevo como original o normalízalo para convertirlo al formato común.'};const inWorkflow=which==='workflow'||which==='train';$('exploreView').hidden=which!=='explore';$('workflowView').hidden=!inWorkflow;$('normalizeView').hidden=which!=='normalize';$('dashboard').hidden=which!=='explore';$('wfImportPanel').hidden=which==='train';if(which==='train'){$('wfMapPanel').hidden=true;$('wfExportPanel').hidden=true;$('modelTrainPanel').hidden=false}else if(which==='workflow'){$('modelTrainPanel').hidden=true}$('tabExplore').className=which==='explore'?'active':'secondary';$('tabWorkflow').className=which==='workflow'?'active':'secondary';$('tabTrain').className=which==='train'?'active':'secondary';$('tabNormalize').className=which==='normalize'?'active':'secondary';$('tabDescription').textContent=copy[which]}$('tabExplore').onclick=()=>tab('explore');$('tabWorkflow').onclick=()=>tab('workflow');$('tabTrain').onclick=()=>{configureMlTask($('mlTask').value||'regression',true);tab('train')};$('tabNormalize').onclick=()=>tab('normalize');$('dataset').addEventListener('change',()=>{ $('detailPanel').hidden=true; });
 function setWorkflowStep(active){document.querySelectorAll('.stepper .step').forEach((node,index)=>{node.classList.toggle('current',index===active);node.classList.toggle('done',index<active)})}
 function renderFieldCatalog(){const body=$('wfFieldRows');if(!body)return;body.replaceChildren();const query=$('wfFieldSearch').value.trim().toLocaleLowerCase();const mapped={mapQ:'Pregunta',mapA:'Respuesta',mapC:'Contexto',mapRef:'Respuesta esperada',mapScore:'Calificación',mapUnans:'No respondible',mapSource:'ID de origen'};const roles={};for(const [id,label]of Object.entries(mapped)){const value=mapValue(id);if(value)roles[value]=(roles[value]?roles[value]+', ':'')+label}const visible=workflowCatalog.filter(item=>`${item.field} ${item.type} ${item.example}`.toLocaleLowerCase().includes(query));for(const item of visible){const row=add(body,'tr');add(row,'td',item.field,'id');add(row,'td',item.type);const coverage=add(row,'td',undefined,'field-presence');const track=add(coverage,'div',undefined,'chart-track');const fill=add(track,'div',undefined,'chart-fill');fill.style.width=(100*item.coverage)+'%';add(coverage,'span',`${Number(item.present).toLocaleString()} / ${Number(item.total).toLocaleString()} (${(100*item.coverage).toFixed(0)}%)`,'small');add(row,'td',item.example||'—','field-example');add(row,'td',roles[item.field]||'—',roles[item.field]?'field-role':'small')}$('wfFieldCount').textContent=`Mostrando ${visible.length.toLocaleString()} de ${workflowCatalog.length.toLocaleString()} campos detectados. La cobertura se calcula sobre todos los registros.`}
 function selectMap(id,label,required=false,help=''){const box=add($('wfMappings'),'div',undefined,'map-card');const lab=add(box,'label',label+(required?' *':''));lab.htmlFor=id;add(box,'p',help,'map-help');const sel=add(box,'select');sel.id=id;const empty=el('option','— sin asignar —');empty.value='';sel.appendChild(empty);workflowFields.forEach(f=>{const o=el('option',f);o.value=f;sel.appendChild(o)});const custom=add(box,'input');custom.type='text';custom.id=id+'Custom';custom.placeholder='Ruta manual solo si hace falta (ej. ../../context)';add(box,'div','Al elegir una columna, aquí verás qué campo se usará y un ejemplo.','map-preview').id=id+'Preview';return sel}
@@ -233,7 +259,127 @@ const mlModels={regression:[['ridge','Ridge (regresión lineal regularizada)'],[
 function configureMlTask(task,preserveTarget=true){$('mlTask').value=task;const select=$('mlModel'),previous=select.value;select.replaceChildren();for(const [value,label]of mlModels[task]){const option=el('option',label);option.value=value;select.appendChild(option)}if([...select.options].some(option=>option.value===previous))select.value=previous;else select.selectedIndex=0;const target=$('mlTarget'),oldTarget=preserveTarget?target.value:'',options=task==='regression'?[['score','Calificación numérica']]:[['score','Calificación discreta · como categoría'],['is_unanswerable','Etiqueta: no respondible'],['answer_text','Respuesta esperada (clases de texto)']];target.replaceChildren();for(const [value,label]of options){const option=el('option',label);option.value=value;target.appendChild(option)}if(options.some(([value])=>value===oldTarget))target.value=oldTarget;else target.value=task==='regression'?'score':'is_unanswerable'}
 $('mlTask').addEventListener('change',()=>configureMlTask($('mlTask').value,false));$('mlTarget').addEventListener('change',()=>configureMlTask($('mlTarget').value==='score'?$('mlTask').value:'classification',true));
 $('mlDataset').addEventListener('change',()=>{workflowDataset=$('mlDataset').value;$('mlResults').hidden=true});
-$('mlTrain').addEventListener('click',async()=>{const button=$('mlTrain'),status=$('mlStatus');$('mlResults').hidden=true;status.className='small';status.textContent='Entrenando y evaluando en datos reservados…';button.disabled=true;try{const response=await fetch('/api/models/train',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:$('mlDataset').value,task:$('mlTask').value,target:$('mlTarget').value,model:$('mlModel').value,features:$('mlFeatures').value,test_size:Number($('mlTestSize').value),optimize:$('mlOptimize').checked})});const data=await response.json();if(!response.ok||data.error)throw Error(data.error||`El servidor respondió ${response.status}.`);status.className='small';status.textContent='Entrenamiento completado correctamente.';const metrics=$('mlMetrics');metrics.replaceChildren();const names={mae:'MAE · menor es mejor',rmse:'RMSE · menor es mejor',r2:'R² · ajuste en prueba',accuracy:'Accuracy',balanced_accuracy:'Balanced accuracy',f1_macro:'F1 macro',precision_macro:'Precisión macro',recall_macro:'Recall macro'};for(const [key,value]of Object.entries(data.metrics||{})){if(key==='classes')continue;const card=add(metrics,'div',undefined,'kpi');add(card,'strong',value==null?'—':Number(value).toFixed(4));add(card,'span',names[key]||key)}$('mlSummary').textContent=`${data.model} · ${data.train_records.toLocaleString()} registros para ajustar · ${data.test_records.toLocaleString()} para evaluar · objetivo: ${data.target}. Filas sin objetivo omitidas: ${data.rows_without_target.toLocaleString()}. Optimización: ${data.optimization.enabled?'activada':'desactivada'}.`;if(data.training_sampled)add($('mlSummary'),'p',`La base tenía ${data.eligible_records.toLocaleString()} registros utilizables; se entrenó una muestra aleatoria reproducible de ${data.train_records+data.test_records}.`);if(data.optimization.enabled)add($('mlSummary'),'p','Mejores parámetros: '+JSON.stringify(data.optimization.best_params));if(data.metrics.classes)add($('mlSummary'),'p','Clases detectadas: '+data.metrics.classes.join(', '));$('mlDownload').href=data.download;$('mlPredictions').href='/api/models/artifact?'+new URLSearchParams({model_id:data.model_id,kind:'predictions'});$('mlMetadata').href='/api/models/artifact?'+new URLSearchParams({model_id:data.model_id,kind:'metadata'});$('mlResults').hidden=false;$('mlResults').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){reportError('mlStatus',e,'El entrenamiento se detuvo.')}finally{button.disabled=!$('mlDataset').value}});
+$('mlTrain').addEventListener('click',async()=>{const button=$('mlTrain'),status=$('mlStatus');$('mlResults').hidden=true;status.className='small';status.textContent='Entrenando y evaluando en datos reservados…';button.disabled=true;try{const response=await fetch('/api/models/train',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:$('mlDataset').value,task:$('mlTask').value,target:$('mlTarget').value,model:$('mlModel').value,features:$('mlFeatures').value,test_size:Number($('mlTestSize').value),optimize:$('mlOptimize').checked})});const data=await response.json();if(!response.ok||data.error)throw Error(data.error||`El servidor respondió ${response.status}.`);status.className='small';status.textContent='Entrenamiento completado correctamente.';const metrics=$('mlMetrics');metrics.replaceChildren();const names={pearson:'Pearson',mae:'MAE · menor es mejor',rmse:'RMSE · menor es mejor',r2:'R² · ajuste en prueba',accuracy:'Accuracy',balanced_accuracy:'Balanced accuracy',f1_macro:'F1 macro',precision_macro:'Precisión macro',recall_macro:'Recall macro'};for(const [key,value]of Object.entries(data.metrics||{})){if(Array.isArray(value))continue;const card=add(metrics,'div',undefined,'kpi');add(card,'strong',value==null?'—':Number(value).toFixed(4));add(card,'span',names[key]||key)}$('mlSummary').textContent=`${data.model} · ${data.train_records.toLocaleString()} registros para ajustar · ${data.test_records.toLocaleString()} para evaluar · objetivo: ${data.target}. Filas sin objetivo omitidas: ${data.rows_without_target.toLocaleString()}. Optimización: ${data.optimization.enabled?'activada':'desactivada'}.`;if(data.training_sampled)add($('mlSummary'),'p',`La base tenía ${data.eligible_records.toLocaleString()} registros utilizables; se entrenó una muestra aleatoria reproducible de ${data.train_records+data.test_records}.`);if(data.optimization.enabled)add($('mlSummary'),'p','Mejores parámetros: '+JSON.stringify(data.optimization.best_params));if(data.metrics.classes)add($('mlSummary'),'p','Clases detectadas: '+data.metrics.classes.join(', '));$('mlDownload').href=data.download;$('mlPredictions').href='/api/models/artifact?'+new URLSearchParams({model_id:data.model_id,kind:'predictions'});$('mlMetadata').href='/api/models/artifact?'+new URLSearchParams({model_id:data.model_id,kind:'metadata'});$('mlResults').hidden=false;if(!$('modelRegistry').hidden)await refreshRegistry();$('mlResults').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){reportError('mlStatus',e,'El entrenamiento se detuvo.')}finally{button.disabled=!$('mlDataset').value}});
+let savedModels=[], savedViews=[];
+const stateLabels={trained:'Entrenado',evaluated:'Evaluado',approved:'Aprobado',published:'Publicado',retired:'Retirado'};
+const actions={evaluated:['approved','Aprobar modelo'],approved:['published','Publicar modelo'],published:['retired','Retirar modelo'],retired:['approved','Volver a aprobar']};
+const selectedModel=()=>savedModels.find(item=>item.model_id===$('registryModel').value);
+const metricLabels={accuracy:'Accuracy',balanced_accuracy:'Accuracy balanceada',precision_macro:'Precisión macro',recall_macro:'Recall macro',f1_macro:'F1 macro',mae:'MAE',rmse:'RMSE',r2:'R²',pearson:'Pearson'};
+const metricValue=value=>value==null?'—':Number(value).toFixed(4);
+function modelTable(parent,headers,rows){
+  const table=add(add(parent,'div',undefined,'table-wrap'),'table'), heading=add(add(table,'thead'),'tr');
+  for(const label of headers)add(heading,'th',label);
+  const body=add(table,'tbody');
+  for(const row of rows){const tr=add(body,'tr');for(const value of row)add(tr,'td',value);}
+}
+function showComparison(){
+  const groups=new Map(), target=$('registryComparisonTables');target.replaceChildren();
+  for(const model of savedModels.filter(item=>item.task==='regression')){
+    for(const report of model.evaluations){
+      if(!report.evaluation_sample_sha256)continue;
+      const key=JSON.stringify([report.view_sha256,report.target,report.score_scale,report.evaluation_sample_sha256]);
+      if(!groups.has(key))groups.set(key,new Map());
+      const group=groups.get(key), previous=group.get(model.model_id);
+      if(!previous||previous.report.created_at_unix<report.created_at_unix)group.set(model.model_id,{model,report});
+    }
+  }
+  for(const group of groups.values()){
+    if(group.size<2)continue;
+    const entries=[...group.values()].sort((a,b)=>a.report.metrics.mae-b.report.metrics.mae);
+    const sample=entries[0].report;
+    add(target,'h5',`${sample.dataset} · ${sample.records} respuestas · ${sample.score_scale}`);
+    modelTable(target,['Regresor','Versión','Entrenamiento','MAE','RMSE','R²','Pearson'],entries.map(({model,report})=>[
+      model.model,model.model_version,model.dataset,...['mae','rmse','r2','pearson'].map(key=>metricValue(report.metrics[key]))]));
+  }
+  $('registryComparison').hidden=!target.childElementCount;
+}
+function showSavedModel(){
+  const model=selectedModel(), dataset=$('registryDataset'), previous=dataset.value, action=$('registryState');
+  dataset.replaceChildren();
+  for(const name of savedViews.filter(name=>name!==model?.dataset)) {const option=add(dataset,'option',name);option.value=name;}
+  if([...dataset.options].some(option=>option.value===previous)) dataset.value=previous;
+  $('registryEvaluate').disabled=!model||model.legacy||!dataset.value;
+  action.hidden=!actions[model?.state];action.textContent=actions[model?.state]?.[1]||'';
+  const details=$('registryDetails'), evaluations=$('registryEvaluations');
+  details.replaceChildren();evaluations.replaceChildren();
+  $('registryTrial').hidden=!model||model.legacy||model.state==='retired';
+  for(const [name,id] of [['answer','trialAnswer'],['context','trialContext']]){
+    const required=Boolean(model?.required_fields.includes(name));
+    $(id+'Field').hidden=!required;$(id).required=required;
+  }
+  $('trialResult').replaceChildren();$('trialStatus').textContent='';
+  if(!model){details.textContent='Todavía no hay modelos guardados.';return;}
+  add(details,'span',`${stateLabels[model.state]} · Entrenamiento: ${model.dataset} · ${model.train_records} de ajuste / ${model.test_records} reservados. `);
+  const archive=add(details,'a','Descargar paquete');archive.href='/api/models/download?'+new URLSearchParams({model_id:model.model_id});
+  if(model.legacy){add(evaluations,'p','Modelo anterior al versionado. Reentrénalo para documentar sus particiones y evaluar otras bases.','muted');return;}
+  if(!model.evaluations.length){add(evaluations,'p','Este modelo todavía no tiene evaluaciones independientes.','muted');return;}
+  for(const evaluation of model.evaluations){
+    const card=add(evaluations,'details',undefined,'callout');
+    add(card,'summary',`${evaluation.dataset} · ${evaluation.records} registros · ${evaluation.excluded_question_overlap} excluidos por coincidencia de pregunta`);
+    for(const [name,value] of Object.entries(evaluation.metrics)){
+      if(Array.isArray(value)) continue;
+      const baseline=evaluation.baseline[name];
+      add(card,'p',`${metricLabels[name]||name}: ${metricValue(value)} · Línea base: ${metricValue(baseline)}`);
+    }
+    if(evaluation.metrics.per_class)modelTable(card,['Clase','Precisión','Recall','F1','Registros'],evaluation.metrics.per_class.map(row=>[row.label,metricValue(row.precision),metricValue(row.recall),metricValue(row.f1),row.support]));
+    if(evaluation.metrics.confusion_matrix){
+      const labels=evaluation.metrics.classes;
+      add(card,'h5','Matriz de confusión');
+      modelTable(card,['Real / predicha',...labels],evaluation.metrics.confusion_matrix.map((row,i)=>[labels[i],...row]));
+    }
+    const link=add(card,'a','Descargar predicciones CSV');
+    link.href='/api/models/evaluation-file?'+new URLSearchParams({model_id:model.model_id,evaluation_id:evaluation.evaluation_id});
+    if(evaluation.exclusions_sha256){
+      const excluded=add(add(card,'p'),'a','Descargar registros excluidos CSV');
+      excluded.href=link.href+'&kind=excluded';
+    }
+  }
+}
+async function modelRequest(url,payload){
+  const response=await fetch(url,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:undefined);
+  const data=await response.json();if(!response.ok||data.error)throw Error(data.error||`Error HTTP ${response.status}`);return data;
+}
+async function refreshRegistry(){
+  const choose=$('registryModel'), last=choose.value;
+  try{
+    const data=await modelRequest('/api/models/registry');savedModels=data.models;savedViews=data.views;
+    choose.replaceChildren();
+    for(const model of savedModels){const option=add(choose,'option',`${model.model_id} · ${stateLabels[model.state]}`);option.value=model.model_id;}
+    if(savedModels.some(model=>model.model_id===last))choose.value=last;
+    showSavedModel();showComparison();
+  }catch(error){reportError('registryStatus',error,'No se pudo consultar el historial.');}
+}
+$('refreshRegistry').onclick=refreshRegistry;
+$('registryModel').onchange=showSavedModel;
+$('trialForm').onsubmit=async event=>{
+  event.preventDefault();const model=selectedModel(), button=$('trialSubmit'), status=$('trialStatus'), result=$('trialResult');
+  if(!model)return;
+  button.disabled=true;status.className='small';status.textContent='Calculando predicción…';result.replaceChildren();
+  const payload={model_id:model.model_id,model_version:model.model_version,question:$('trialQuestion').value};
+  if(model.required_fields.includes('answer'))payload.answer=$('trialAnswer').value;
+  if(model.required_fields.includes('context'))payload.context=$('trialContext').value;
+  try{
+    const data=await modelRequest('/api/models/trial',payload);
+    if(selectedModel()?.model_id!==model.model_id)return;
+    add(result,'p',`Predicción: ${data.prediction}${data.score_scale?' · Escala: '+data.score_scale:''}`,'callout');
+    add(result,'p',`Versión ${data.model_version} · Solicitud ${data.request_id}`,'small');
+    const evidence=add(result,'details');add(evidence,'summary','Ver similitudes y pasajes disponibles');
+    add(evidence,'pre',JSON.stringify(data.evidence,null,2),'pre');status.textContent='Predicción calculada.';
+  }catch(error){if(selectedModel()?.model_id===model.model_id)reportError('trialStatus',error,'No se pudo generar la predicción.');}
+  finally{button.disabled=false;}
+};
+$('registryEvaluate').onclick=async()=>{
+  const button=$('registryEvaluate'), model=selectedModel();button.disabled=true;$('registryStatus').textContent='Evaluando la versión guardada…';
+  try{await modelRequest('/api/models/evaluate',{model_id:model.model_id,dataset:$('registryDataset').value});await refreshRegistry();$('registryStatus').textContent='Evaluación guardada.';}
+  catch(error){reportError('registryStatus',error,'La evaluación se detuvo.');}finally{showSavedModel();}
+};
+$('registryState').onclick=async()=>{
+  const button=$('registryState'), model=selectedModel(), action=actions[model.state];
+  if(!confirm(`${action[1]}: ${model.model_id}. ¿Continuar?`)) return;
+  button.disabled=true;
+  try{await modelRequest('/api/models/state',{model_id:model.model_id,state:action[0]});await refreshRegistry();$('registryStatus').textContent='Estado actualizado.';}
+  catch(error){reportError('registryStatus',error,'No se pudo cambiar el estado.');}finally{button.disabled=false;}
+};
 </script></body></html>'''
 
 
@@ -448,6 +594,8 @@ class AppHandler(BaseHTTPRequestHandler):
     results: Path
     normalized: Path
     api_key_file: Path | None = None
+    service_origins: frozenset[str] = frozenset()
+    service_routes = {'/api/v1/models': 'GET', '/api/v1/predict': 'POST', '/api/v1/sentiment': 'POST'}
     line_index_cache: dict = {}
 
     def log_message(self, fmt, *args):
@@ -460,8 +608,58 @@ class AppHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        origin = self.headers.get('Origin')
+        if urlparse(self.path).path in self.service_routes and origin in self.service_origins:
+            self.send_header('Access-Control-Allow-Origin', origin)
+            self.send_header('Vary', 'Origin')
         self.end_headers()
         self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        route = urlparse(self.path).path
+        origin = self.headers.get('Origin')
+        if origin not in self.service_origins or self.service_routes.get(route) != self.headers.get('Access-Control-Request-Method'):
+            self.send_json({'error': 'Origen o método no permitido.'}, 403)
+            return
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin', origin)
+        self.send_header('Access-Control-Allow-Methods', self.service_routes[route])
+        self.send_header('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+        self.send_header('Vary', 'Origin')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+    def service_request(self, route, method):
+        if self.service_routes.get(route) != method:
+            self.send_json({'error': 'Método no permitido.'}, 405)
+            return
+        origin = self.headers.get('Origin')
+        host = self.headers.get('Host', '')
+        local_origin = f'http://{host}' if host.split(':')[0] in {'127.0.0.1', 'localhost'} else None
+        if origin and origin != local_origin and origin not in self.service_origins:
+            self.send_json({'error': 'Origen no permitido.'}, 403)
+            return
+        token = os.environ.get('QA_SERVICE_TOKEN', '').strip()
+        if token and not hmac.compare_digest(self.headers.get('Authorization', '').encode('utf-8'), f'Bearer {token}'.encode('utf-8')):
+            self.send_json({'error': 'Token del servicio inválido o ausente.'}, 401)
+            return
+        try:
+            from model_services import input_text, list_models, predict, sentiment
+
+            if method == 'GET':
+                self.send_json({'models': list_models(self.results, published_only=True)})
+                return
+            body = self.read_body(256 * 1024)
+            if not isinstance(body, dict):
+                raise ValueError('Se requiere un objeto JSON.')
+            if route == '/api/v1/sentiment':
+                self.send_json(sentiment(input_text(body, 'text', 12000), str(body.get('language', 'es'))))
+                return
+            self.send_json(predict(self.results, body, self.api_key_file))
+        except ValueError as exc:
+            self.send_json({'error': str(exc)}, 400)
+        except RuntimeError as exc:
+            self.send_json({'error': str(exc)}, 503)
 
     def normalized_catalog_entry(self, dataset_key: str) -> tuple[str, Path]:
         match = re.fullmatch(r"normalized::([A-Za-z0-9][A-Za-z0-9_.-]{0,99})", dataset_key)
@@ -663,7 +861,9 @@ class AppHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         params = parse_qs(parsed.query)
         try:
-            if parsed.path == "/":
+            if parsed.path in self.service_routes:
+                self.service_request(parsed.path, 'GET')
+            elif parsed.path == "/":
                 content = PAGE.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -748,6 +948,28 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.model_download(params)
             elif parsed.path == "/api/models/artifact":
                 self.model_artifact(params)
+            elif parsed.path == '/api/models/registry':
+                from model_services import list_models
+                self.send_json({'models': list_models(self.results),
+                                'views': sorted(path.parent.name for path in self.results.glob('*/vista_respuestas.jsonl'))})
+            elif parsed.path == '/api/models/evaluation-file':
+                from model_services import SAFE_ID, model_root
+                model_id = params.get('model_id', [''])[0]
+                evaluation_id = params.get('evaluation_id', [''])[0]
+                if not SAFE_ID.fullmatch(model_id) or not re.fullmatch(r'[a-f0-9]{32}', evaluation_id):
+                    raise ValueError('Identificador no válido.')
+                suffix = '_excluidas' if params.get('kind', [''])[0] == 'excluded' else ''
+                path = model_root(self.results) / 'evaluaciones' / model_id / f'{evaluation_id}{suffix}.csv'
+                if not path.is_file():
+                    self.send_json({'error': 'Evaluación no encontrada.'}, 404)
+                    return
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/csv; charset=utf-8')
+                self.send_header('Content-Disposition', f'attachment; filename="{path.name}"')
+                self.send_header('Content-Length', str(path.stat().st_size))
+                self.end_headers()
+                with path.open('rb') as stream:
+                    shutil.copyfileobj(stream, self.wfile)
             else:
                 self.send_json({"error": "Ruta no encontrada"}, 404)
         except (OSError, ValueError, json.JSONDecodeError, RuntimeError, ImportError) as exc:
@@ -755,14 +977,18 @@ class AppHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             self.send_json({"error": f"{type(exc).__name__}: {exc}"}, 500)
 
-    def read_body(self):
+    def read_body(self, limit=30 * 1024 * 1024):
         length = int(self.headers.get("Content-Length", "0"))
-        if length < 1 or length > 30 * 1024 * 1024:
-            raise ValueError("El archivo debe tener entre 1 byte y 30 MB.")
+        if length < 1 or length > limit:
+            raise ValueError(f"El cuerpo debe tener entre 1 y {limit} bytes.")
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
     def do_POST(self):
         try:
+            route = urlparse(self.path).path
+            if route in self.service_routes:
+                self.service_request(route, 'POST')
+                return
             host = self.headers.get("Host", "").split(":", 1)[0]
             if host not in {"127.0.0.1", "localhost"}:
                 raise ValueError("El explorador solo acepta solicitudes locales.")
@@ -780,6 +1006,15 @@ class AppHandler(BaseHTTPRequestHandler):
                 from model_training import train_model
                 result = train_model(self.results, str(body.get("dataset") or ""), body)
                 self.send_json(result, 201)
+            elif self.path == '/api/models/evaluate':
+                from model_services import evaluate_model
+                self.send_json(evaluate_model(self.results, str(body.get('model_id') or ''), str(body.get('dataset') or '')), 201)
+            elif self.path == '/api/models/trial':
+                from model_services import predict
+                self.send_json(predict(self.results, body, self.api_key_file, trial=True))
+            elif self.path == '/api/models/state':
+                from model_services import change_state
+                self.send_json(change_state(self.results, str(body.get('model_id') or ''), str(body.get('state') or '')))
             elif self.path == "/api/dataset/delete":
                 self.dataset_delete(body)
             elif self.path == "/api/normalize/start":
@@ -1270,14 +1505,22 @@ def main():
     parser.add_argument("--normalized-dir", type=Path, default=DEFAULT_NORMALIZED)
     parser.add_argument("--api-key-file", type=Path, help="Archivo local de clave API para el flujo de importación")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument('--service-origin', action='append', default=[], help='Origen exacto autorizado para la API /api/v1. Requiere QA_SERVICE_TOKEN.')
     args = parser.parse_args()
     if not args.results_dir.is_dir():
         parser.error(f"No existe la carpeta de resultados: {args.results_dir}")
     if args.port < 1024 or args.port > 65535:
         parser.error("El puerto debe estar entre 1024 y 65535")
+    if args.service_origin and not os.environ.get('QA_SERVICE_TOKEN', '').strip():
+        parser.error('Configura QA_SERVICE_TOKEN para autorizar orígenes externos.')
+    for origin in args.service_origin:
+        url = urlparse(origin)
+        if url.scheme not in {'http', 'https'} or not url.hostname or url.path or url.query or url.fragment or url.username:
+            parser.error(f'Escribe el origen completo sin ruta ni barra final: {origin}')
     AppHandler.results = args.results_dir.resolve()
     AppHandler.normalized = args.normalized_dir.resolve()
     AppHandler.api_key_file = args.api_key_file.resolve() if args.api_key_file else None
+    AppHandler.service_origins = frozenset(args.service_origin)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), AppHandler)
     print(f"Explorador QA disponible en http://127.0.0.1:{args.port} (solo en este equipo). Ctrl+C para cerrar.")
     try:

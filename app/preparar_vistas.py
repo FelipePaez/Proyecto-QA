@@ -201,6 +201,18 @@ def cosine(left: list[float] | None, right: list[float] | None) -> float | None:
     return dot / (norm_left * norm_right)
 
 
+def cosine_features(question, answer, centroid, nearest_question, nearest_answer):
+    return {
+        'question_answer': cosine(question, answer),
+        'question_context_centroid': cosine(question, centroid),
+        'answer_context_centroid': cosine(answer, centroid),
+        'question_nearest_question_paragraph': cosine(question, nearest_question),
+        'question_nearest_answer_paragraph': cosine(question, nearest_answer),
+        'answer_nearest_question_paragraph': cosine(answer, nearest_question),
+        'answer_nearest_answer_paragraph': cosine(answer, nearest_answer),
+    }
+
+
 def make_centroid(store: ChromaVectorStore, context_id: str, paragraphs: list[dict],
                   vector_lookup: dict[str, list[float]] | None = None,
                   pending_centroids: dict[str, list[float]] | None = None):
@@ -328,15 +340,7 @@ def process_dataset(dataset: str, normalized: Path, output: Path, store: ChromaV
 
             q_near_vec = nearest_q[2] if nearest_q else None
             a_near_vec = nearest_a[2] if nearest_a else None
-            cosines = {
-                "question_answer": cosine(qvec, avec),
-                "question_context_centroid": cosine(qvec, centroid),
-                "answer_context_centroid": cosine(avec, centroid),
-                "question_nearest_question_paragraph": cosine(qvec, q_near_vec),
-                "question_nearest_answer_paragraph": cosine(qvec, a_near_vec),
-                "answer_nearest_question_paragraph": cosine(avec, q_near_vec),
-                "answer_nearest_answer_paragraph": cosine(avec, a_near_vec),
-            }
+            cosines = cosine_features(qvec, avec, centroid, q_near_vec, a_near_vec)
             nearest_q_obj = ({"paragraph_id": nearest_q[0].get("paragraph_id"),
                               "embedding_id": nearest_q[1], "paragraph_text": nearest_q[0]["paragraph_text"]}
                              if nearest_q else None)

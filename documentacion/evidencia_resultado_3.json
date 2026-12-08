@@ -1,0 +1,368 @@
+{
+  "experiments": [
+    {
+      "training": {
+        "model_id": "mohler_v1.0_regression_score_1eaa0f25",
+        "model_version": "89499959b40b9d1a",
+        "dataset": "mohler_v1.0",
+        "view_sha256": "0295422448d6c04c9518997587c758ed306564c74d6bfbb067786e5cfb0c0e47",
+        "artifact_sha256": "89499959b40b9d1a4fad7826ffaca315da3ee33a416ca38bd973298ad7d98939",
+        "model": "ridge",
+        "features": [
+          "cosine_similarities.question_answer",
+          "cosine_similarities.question_context_centroid",
+          "cosine_similarities.answer_context_centroid",
+          "cosine_similarities.question_nearest_question_paragraph",
+          "cosine_similarities.question_nearest_answer_paragraph",
+          "cosine_similarities.answer_nearest_question_paragraph",
+          "cosine_similarities.answer_nearest_answer_paragraph",
+          "texts.question",
+          "texts.candidate_answer"
+        ],
+        "train_records": 483,
+        "test_records": 147,
+        "metrics": {
+          "mae": 1.15191348557995,
+          "rmse": 1.3325893597204599,
+          "r2": -0.19056626307104207,
+          "pearson": 0.08693884106102372
+        },
+        "baseline": {
+          "value": 4.059006211180124,
+          "metrics": {
+            "mae": 1.0205771749693666,
+            "rmse": 1.2212926940705346,
+            "r2": -9.384054697747501e-07,
+            "pearson": 5.145133715667383e-16
+          }
+        },
+        "score_scale": "numeric:0..5"
+      },
+      "external_evaluation": {
+        "evaluation_id": "fa20648fd92b4010803716564bf67375",
+        "model_id": "mohler_v1.0_regression_score_1eaa0f25",
+        "model_version": "89499959b40b9d1a",
+        "dataset": "mohler_v2.0",
+        "view_sha256": "8dfd9439534a9eabb5791f61ba6a2a78fb49363456d3c10266b9ea1eb492cd15",
+        "target": "score",
+        "score_scale": "numeric:0..5",
+        "records": 1643,
+        "excluded_question_overlap": 630,
+        "excluded_without_target": 0,
+        "metrics": {
+          "mae": 1.0009974983841685,
+          "rmse": 1.1395716172037809,
+          "r2": -0.16360251053661856,
+          "pearson": 0.23014672624148688
+        },
+        "baseline": {
+          "mae": 0.9038174374251011,
+          "rmse": 1.070479711787112,
+          "r2": -0.026782086532430416,
+          "pearson": -1.0643554522216651e-16
+        },
+        "predictions_sha256": "912846be8b4f03484fb4cc405f9a97f12e55dfab9da7eaacee0d09493cb82480",
+        "exclusions_sha256": "eb3cd8c62836e3d1b52dca00dcde73ca5828230080fe3c0a00542041079d58df",
+        "created_at_unix": 1796763760,
+        "evaluation_sample_sha256": "8219e63f90c4b14cfb7901bfb62061212b02a31e08f229d0894d3d5cd0bd6295"
+      }
+    },
+    {
+      "training": {
+        "model_id": "mohler_v1.0_regression_score_cb534e61",
+        "model_version": "169de5c82b6b5622",
+        "dataset": "mohler_v1.0",
+        "view_sha256": "0295422448d6c04c9518997587c758ed306564c74d6bfbb067786e5cfb0c0e47",
+        "artifact_sha256": "169de5c82b6b5622bd14978dc0b20638c9d5272a81a37f110c86b785dd3bc5d6",
+        "model": "random_forest",
+        "features": [
+          "cosine_similarities.question_answer",
+          "cosine_similarities.question_context_centroid",
+          "cosine_similarities.answer_context_centroid",
+          "cosine_similarities.question_nearest_question_paragraph",
+          "cosine_similarities.question_nearest_answer_paragraph",
+          "cosine_similarities.answer_nearest_question_paragraph",
+          "cosine_similarities.answer_nearest_answer_paragraph",
+          "texts.question",
+          "texts.candidate_answer"
+        ],
+        "train_records": 483,
+        "test_records": 147,
+        "metrics": {
+          "mae": 0.9157482993197279,
+          "rmse": 1.161489301698119,
+          "r2": 0.09553593396109328,
+          "pearson": 0.34255896906616967
+        },
+        "baseline": {
+          "value": 4.059006211180124,
+          "metrics": {
+            "mae": 1.0205771749693666,
+            "rmse": 1.2212926940705346,
+            "r2": -9.384054697747501e-07,
+            "pearson": 5.145133715667383e-16
+          }
+        },
+        "score_scale": "numeric:0..5"
+      },
+      "external_evaluation": {
+        "evaluation_id": "55b1f56bf5024e729aa7c98e906b47d7",
+        "model_id": "mohler_v1.0_regression_score_cb534e61",
+        "model_version": "169de5c82b6b5622",
+        "dataset": "mohler_v2.0",
+        "view_sha256": "8dfd9439534a9eabb5791f61ba6a2a78fb49363456d3c10266b9ea1eb492cd15",
+        "target": "score",
+        "score_scale": "numeric:0..5",
+        "records": 1643,
+        "excluded_question_overlap": 630,
+        "excluded_without_target": 0,
+        "metrics": {
+          "mae": 1.039774396429296,
+          "rmse": 1.2527239455938426,
+          "r2": -0.4061516463254351,
+          "pearson": 0.11387366825379322
+        },
+        "baseline": {
+          "mae": 0.9038174374251011,
+          "rmse": 1.070479711787112,
+          "r2": -0.026782086532430416,
+          "pearson": -1.0643554522216651e-16
+        },
+        "predictions_sha256": "12a19a9a7da95886dc3b3e25024f276fec83685a9a993c13f1eea49b967211ac",
+        "exclusions_sha256": "eb3cd8c62836e3d1b52dca00dcde73ca5828230080fe3c0a00542041079d58df",
+        "created_at_unix": 1796763765,
+        "evaluation_sample_sha256": "8219e63f90c4b14cfb7901bfb62061212b02a31e08f229d0894d3d5cd0bd6295"
+      }
+    },
+    {
+      "training": {
+        "model_id": "boolq_train_classification_answer_text_80e26525",
+        "model_version": "a8a375bfeb80f3e4",
+        "dataset": "boolq_train",
+        "view_sha256": "dd1401f8f484a327d26fb9975c4cbef91ae66626e640fe6da114783079633a0f",
+        "artifact_sha256": "a8a375bfeb80f3e4a256e18974708e43b007eaa79dc425ca2a1cb933cc6fb662",
+        "model": "logistic_regression",
+        "features": [
+          "texts.question",
+          "texts.paragraph_nearest_question.paragraph_text"
+        ],
+        "train_records": 7541,
+        "test_records": 1886,
+        "metrics": {
+          "accuracy": 0.6325556733828208,
+          "balanced_accuracy": 0.6274961378321197,
+          "f1_macro": 0.6218731800629942,
+          "precision_macro": 0.6218460174577196,
+          "recall_macro": 0.6274961378321197,
+          "classes": [
+            "False",
+            "True"
+          ],
+          "confusion_matrix": [
+            [
+              438,
+              285
+            ],
+            [
+              408,
+              755
+            ]
+          ]
+        },
+        "baseline": {
+          "value": "True",
+          "metrics": {
+            "accuracy": 0.6166489925768823,
+            "balanced_accuracy": 0.5,
+            "f1_macro": 0.381436536569367,
+            "precision_macro": 0.30832449628844116,
+            "recall_macro": 0.5,
+            "classes": [
+              "False",
+              "True"
+            ],
+            "confusion_matrix": [
+              [
+                0,
+                723
+              ],
+              [
+                0,
+                1163
+              ]
+            ]
+          }
+        },
+        "score_scale": null
+      },
+      "external_evaluation": {
+        "evaluation_id": "34f0b349d37a4abb8518e30a769d3907",
+        "model_id": "boolq_train_classification_answer_text_80e26525",
+        "model_version": "a8a375bfeb80f3e4",
+        "dataset": "boolq_dev",
+        "view_sha256": "a57b669509c7b39adae0334c09fa6a45698e37a5663d79a4e9c3de8f381b248c",
+        "target": "answer_text",
+        "score_scale": null,
+        "records": 3269,
+        "excluded_question_overlap": 1,
+        "excluded_without_target": 0,
+        "metrics": {
+          "accuracy": 0.6515754053227286,
+          "balanced_accuracy": 0.6458111468217773,
+          "f1_macro": 0.6397612127907235,
+          "precision_macro": 0.6390933614967724,
+          "recall_macro": 0.6458111468217773,
+          "classes": [
+            "False",
+            "True"
+          ],
+          "per_class": [
+            {
+              "label": "False",
+              "precision": 0.5336571825121443,
+              "recall": 0.622168284789644,
+              "f1": 0.5745237205827419,
+              "support": 1236
+            },
+            {
+              "label": "True",
+              "precision": 0.7445295404814004,
+              "recall": 0.6694540088539105,
+              "f1": 0.704998704998705,
+              "support": 2033
+            }
+          ],
+          "confusion_matrix": [
+            [
+              769,
+              467
+            ],
+            [
+              672,
+              1361
+            ]
+          ]
+        },
+        "baseline": {
+          "accuracy": 0.6219027225451208,
+          "balanced_accuracy": 0.5,
+          "f1_macro": 0.3834402112410411,
+          "precision_macro": 0.3109513612725604,
+          "recall_macro": 0.5,
+          "classes": [
+            "False",
+            "True"
+          ],
+          "per_class": [
+            {
+              "label": "False",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1236
+            },
+            {
+              "label": "True",
+              "precision": 0.6219027225451208,
+              "recall": 1.0,
+              "f1": 0.7668804224820822,
+              "support": 2033
+            }
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              1236
+            ],
+            [
+              0,
+              2033
+            ]
+          ]
+        },
+        "predictions_sha256": "12cdf28e1c6df925addd1fd5639a5b0e38b1e56a076e2e4ab7c1a1f9e1f2abbe",
+        "exclusions_sha256": "760ef01c540b07c90ccb2c73887ee26fe71637769c29c30be442fbace06c81fb",
+        "created_at_unix": 1796763770
+      }
+    }
+  ],
+  "sentiment": {
+    "cases": [
+      {
+        "language": "es",
+        "text": "La explicación fue clara y el ejemplo útil.",
+        "expected": "positive",
+        "predicted": "positive"
+      },
+      {
+        "language": "es",
+        "text": "El procedimiento fue confuso y frustrante.",
+        "expected": "negative",
+        "predicted": "negative"
+      },
+      {
+        "language": "es",
+        "text": "El trabajo se entrega el viernes.",
+        "expected": "neutral",
+        "predicted": "neutral"
+      },
+      {
+        "language": "es",
+        "text": "No entendí y el tema fue difícil.",
+        "expected": "negative",
+        "predicted": "negative"
+      },
+      {
+        "language": "es",
+        "text": "Al final me gustó mucho la actividad.",
+        "expected": "positive",
+        "predicted": "neutral"
+      },
+      {
+        "language": "es",
+        "text": "El material estuvo excelente... tanto que me dormí.",
+        "expected": "negative",
+        "predicted": "positive"
+      },
+      {
+        "language": "en",
+        "text": "The explanation was helpful and clear.",
+        "expected": "positive",
+        "predicted": "positive"
+      },
+      {
+        "language": "en",
+        "text": "The instructions were confusing and frustrating.",
+        "expected": "negative",
+        "predicted": "negative"
+      },
+      {
+        "language": "en",
+        "text": "The quiz contains ten questions.",
+        "expected": "neutral",
+        "predicted": "neutral"
+      },
+      {
+        "language": "en",
+        "text": "The instructions were not clear.",
+        "expected": "negative",
+        "predicted": "negative"
+      },
+      {
+        "language": "en",
+        "text": "That walkthrough made sense to me.",
+        "expected": "positive",
+        "predicted": "neutral"
+      },
+      {
+        "language": "en",
+        "text": "The forum did not open in my browser.",
+        "expected": "neutral",
+        "predicted": "neutral"
+      }
+    ],
+    "matches": 9,
+    "sample_size": 12,
+    "sample_type": "Ejemplos redactados para una prueba funcional del servicio."
+  }
+}

@@ -1,6 +1,7 @@
 """Pruebas aisladas: python verificar.py. No modifica datasets existentes."""
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -73,6 +74,7 @@ def main():
             assert list(norm.read_custom_rows(source, {}))[0][0]['question'] == 'Pregunta, con coma'
         print('CSV: vista previa, paginación y lector de normalización OK', flush=True)
         verify_normalization(root)
+        prediction_body = verify_model_services(root)
         dataset = root / 'prueba'
         dataset.mkdir()
         rows = [{'ids': {'answer_id': f'a{i}'},
@@ -86,11 +88,18 @@ def main():
             assert archive_model(root, result['model_id']).is_file()
             if task == 'regression':
                 assert result['metrics']['pearson'] > .99
+            else:
+                classes = result['metrics']['per_class']
+                assert len(classes) == 2 and sum(row['support'] for row in classes) == result['test_records']
             print(task, result['metrics'], flush=True)
         for command in ('servir', 'normalizar', 'buscar', 'embeddings'):
             result = subprocess.run([sys.executable, str(ROOT / 'qa.py'), command, '--help'], capture_output=True, timeout=60)
             assert result.returncode == 0, result.stderr
-        process = subprocess.Popen([sys.executable, str(ROOT / 'qa.py'), 'servir', '--port', '18768', '--results-dir', str(root), '--normalized-dir', str(root)])
+        token = 'token-de-prueba-local'
+        origin = 'https://cliente.qa.test'
+        process = subprocess.Popen([sys.executable, str(ROOT / 'qa.py'), 'servir', '--port', '18768',
+                                    '--results-dir', str(root), '--normalized-dir', str(root), '--service-origin', origin],
+                                   env={**os.environ, 'QA_SERVICE_TOKEN': token})
         try:
             for attempt in range(30):
                 try:
@@ -102,9 +111,113 @@ def main():
             else:
                 raise AssertionError('El servidor no arrancó')
             print('Arranque desde terminal y respuesta HTTP OK', flush=True)
+            verify_service_http(origin, token, prediction_body)
         finally:
             subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], capture_output=True) if sys.platform == 'win32' else process.terminate()
     print('Verificación completada', flush=True)
+
+def verify_model_services(root):
+    from model_services import change_state, evaluate_model, list_models, predict, sentiment
+
+    def make_view(name, first, count):
+        destination = root / name
+        destination.mkdir()
+        rows = []
+        for index in range(first, first + count):
+            rows.append({'ids': {'answer_id': f'{name}-{index}'},
+                         'texts': {'question': f'Pregunta de práctica {index // 2}',
+                                   'candidate_answer': 'Respuesta suficiente' if index % 2 else 'Respuesta incompleta'},
+                         'targets': {'score': 4.0 if index % 2 else 1.0, 'score_scale': '0..5'}})
+        norm.write_jsonl(destination / 'vista_respuestas.jsonl', rows)
+
+    make_view('ajuste', 0, 40)
+    make_view('evaluacion', 38, 22)
+    make_view('copia', 0, 40)
+    model = train_model(root, 'ajuste', {'task': 'regression', 'target': 'score', 'model': 'ridge', 'features': 'text'})
+    model_id = model['model_id']
+    assert list_models(root, published_only=True) == []
+    body = {'model_id': model_id, 'model_version': model['model_version'], 'question': 'Pregunta nueva',
+            'answer': 'Respuesta suficiente'}
+    trial = predict(root, body, trial=True)
+    assert trial['mode'] == 'trial' and trial['prediction'] > 2.5
+    assert list_models(root)[0]['state'] == 'trained' and list_models(root)[0]['evaluations'] == []
+    try:
+        predict(root, {**body, 'question': 'PREGUNTA de práctica 0?'}, trial=True)
+    except ValueError as exc:
+        assert 'ya aparece' in str(exc)
+    else:
+        raise AssertionError('La prueba independiente aceptó una pregunta usada en la fuente de entrenamiento')
+    try:
+        evaluate_model(root, model_id, 'copia')
+    except ValueError as exc:
+        assert 'independientes' in str(exc)
+    else:
+        raise AssertionError('Se aceptó la copia de la base de ajuste como evaluación independiente')
+    report = evaluate_model(root, model_id, 'evaluacion')
+    assert report['records'] == 20 and report['excluded_question_overlap'] == 2
+    excluded = root / 'modelos_entrenados' / 'evaluaciones' / model_id / (report['evaluation_id'] + '_excluidas.csv')
+    assert excluded.read_text(encoding='utf-8-sig').splitlines()[1:] == [
+        '1,evaluacion-38,question_overlap', '2,evaluacion-39,question_overlap']
+    assert report['evaluation_sample_sha256'] == list_models(root)[0]['evaluations'][0]['evaluation_sample_sha256']
+    assert report['metrics']['mae'] < report['baseline']['mae']
+    assert list_models(root)[0]['state'] == 'evaluated'
+    change_state(root, model_id, 'approved')
+    change_state(root, model_id, 'published')
+    assert list_models(root, published_only=True)[0]['model_id'] == model_id
+    result = predict(root, body)
+    assert result['model_version'] == model['model_version'] and result['prediction'] > 2.5
+    log_file = root / 'modelos_entrenados' / 'solicitudes' / (result['request_id'] + '.json')
+    assert json.loads(log_file.read_text(encoding='utf-8'))['training_view_sha256'] == model['view_sha256']
+    change_state(root, model_id, 'retired')
+    assert list_models(root, published_only=True) == []
+    try:
+        predict(root, body)
+    except ValueError as exc:
+        assert 'publicada' in str(exc)
+    else:
+        raise AssertionError('El servicio aceptó un modelo retirado')
+    assert sentiment('La explicación no fue clara.', 'es')['label'] == 'negative'
+    assert sentiment('The example was helpful.', 'en')['label'] == 'positive'
+    assert sentiment('La clase comienza a las ocho.', 'es')['label'] == 'neutral'
+    print('Servicios PLN: evaluación independiente, publicación, inferencia, trazabilidad y retiro OK', flush=True)
+    change_state(root, model_id, 'approved')
+    change_state(root, model_id, 'published')
+    return body
+
+
+def verify_service_http(origin, token, prediction_body):
+    import urllib.error
+
+    base = 'http://127.0.0.1:18768/api/v1/'
+    preflight = urllib.request.Request(base + 'predict', method='OPTIONS', headers={
+        'Origin': origin, 'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization, content-type'})
+    with urllib.request.urlopen(preflight, timeout=30) as response:
+        assert response.status == 204 and response.headers['Access-Control-Allow-Origin'] == origin
+    try:
+        urllib.request.urlopen(base + 'models', timeout=30)
+    except urllib.error.HTTPError as exc:
+        assert exc.code == 401
+    else:
+        raise AssertionError('El servicio aceptó una solicitud sin el token configurado')
+
+    def call(route, payload=None):
+        request = urllib.request.Request(base + route, headers={
+            'Origin': origin, 'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'},
+            data=json.dumps(payload).encode() if payload is not None else None)
+        with urllib.request.urlopen(request, timeout=60) as response:
+            assert response.headers['Access-Control-Allow-Origin'] == origin
+            return json.load(response)
+
+    assert call('models')['models'][0]['model_id'] == prediction_body['model_id']
+    assert call('predict', prediction_body)['request_id']
+    assert call('sentiment', {'text': 'La guía fue útil.', 'language': 'es'})['label'] == 'positive'
+    trial = urllib.request.Request('http://127.0.0.1:18768/api/models/trial',
+                                   headers={'Content-Type': 'application/json'}, data=json.dumps(prediction_body).encode())
+    with urllib.request.urlopen(trial, timeout=30) as response:
+        assert json.load(response)['mode'] == 'trial'
+    print('API HTTP: catálogo, predicción, sentimientos, token y CORS OK', flush=True)
+
 
 if __name__ == '__main__':
     main()

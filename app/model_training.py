@@ -13,14 +13,16 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+import sklearn
+from model_provenance import question_fingerprint, score_scale, sha256_file, write_json
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import ExtraTreesClassifier, ExtraTreesRegressor, RandomForestClassifier, RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression, Ridge
-from sklearn.metrics import (accuracy_score, balanced_accuracy_score, f1_score,
+from sklearn.metrics import (accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score,
                              mean_absolute_error, mean_squared_error, r2_score,
-                             precision_score, recall_score)
-from sklearn.model_selection import GridSearchCV, train_test_split
+                             precision_recall_fscore_support, precision_score, recall_score)
+from sklearn.model_selection import GridSearchCV, GroupKFold, GroupShuffleSplit, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import SVC, SVR
@@ -72,7 +74,7 @@ def _target_value(row, target):
         return number if math.isfinite(number) else None
     if target == "is_unanswerable":
         if isinstance(value, bool):
-            return value
+            return str(value).lower()
         if value is None:
             return None
         token = str(value).strip().lower()
@@ -109,7 +111,8 @@ def _feature_table(records, feature_keys, target_name, max_records=None):
         for name in TEXT_FEATURES:
             if name in features:
                 features[name] = str(features[name] or "")
-        item = (features, target, (row.get("ids") or {}).get("answer_id", ""), row.get("embedding_refs") or {})
+        item = (features, target, (row.get("ids") or {}).get("answer_id", ""),
+                row.get("embedding_refs") or {}, question_fingerprint(row))
         eligible += 1
         if max_records is None or len(rows) < max_records:
             rows.append(item)
@@ -121,7 +124,41 @@ def _feature_table(records, feature_keys, target_name, max_records=None):
     targets = np.asarray([item[1] for item in rows])
     ids = [item[2] for item in rows]
     refs = [item[3] for item in rows]
-    return pd.DataFrame(frame_rows, columns=feature_keys), targets, ids, refs, missing_target, eligible
+    groups = [item[4] for item in rows]
+    return pd.DataFrame(frame_rows, columns=feature_keys), targets, ids, refs, missing_target, eligible, groups
+
+
+def model_metrics(task, actual, predicted, labels=None):
+    if task == 'regression':
+        pearson = float(np.corrcoef(actual, predicted)[0, 1]) if np.std(actual) > 0 and np.std(predicted) > 0 else None
+        return {'mae': float(mean_absolute_error(actual, predicted)),
+                'rmse': float(math.sqrt(mean_squared_error(actual, predicted))),
+                'r2': float(r2_score(actual, predicted)) if len(actual) > 1 and np.std(actual) > 0 else None,
+                'pearson': pearson if pearson is not None and math.isfinite(pearson) else None}
+    labels = np.unique(actual) if labels is None else labels
+    precision, recall, f1, support = precision_recall_fscore_support(actual, predicted, labels=labels, zero_division=0)
+    return {'accuracy': float(accuracy_score(actual, predicted)),
+            'balanced_accuracy': float(balanced_accuracy_score(actual, predicted)),
+            'f1_macro': float(f1_score(actual, predicted, labels=labels, average='macro', zero_division=0)),
+            'precision_macro': float(precision_score(actual, predicted, labels=labels, average='macro', zero_division=0)),
+            'recall_macro': float(recall_score(actual, predicted, labels=labels, average='macro', zero_division=0)),
+            'classes': [str(label) for label in labels],
+            'per_class': [{'label': str(label), 'precision': float(p), 'recall': float(r),
+                           'f1': float(f), 'support': int(n)} for label, p, r, f, n in zip(labels, precision, recall, f1, support)],
+            'confusion_matrix': confusion_matrix(actual, predicted, labels=labels).tolist()}
+
+
+def group_split(frame, y, groups, task, test_size):
+    if len(set(groups)) < 2:
+        raise ValueError('Se requieren al menos dos preguntas distintas para separar entrenamiento y prueba.')
+    splitter = GroupShuffleSplit(n_splits=48, test_size=test_size, random_state=42)
+    labels = np.unique(y)
+    candidates = [(train, test) for train, test in splitter.split(frame, y, groups)
+                  if len(train) >= 4 and len(test) >= 2 and (task == 'regression' or
+                      len(np.unique(y[train])) == len(np.unique(y[test])) == len(labels))]
+    if not candidates:
+        raise ValueError('No se pudo separar por pregunta con registros y clases suficientes en ambas particiones.')
+    return min(candidates, key=lambda split: abs(len(split[1]) / len(y) - test_size))
 
 
 def _model_and_grid(task, model_name, feature_keys):
@@ -210,8 +247,21 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
     if not feature_keys and not has_vectors:
         raise ValueError("Selecciona al menos una familia de características.")
     vector_cap = 1000 if has_vectors else None
-    frame, y, row_ids, refs, missing_target, eligible_count = _feature_table(
-        _records(source), feature_keys, target, vector_cap)
+    source_digest = sha256_file(source)
+    source_groups, scales, embedding_specs = set(), set(), set()
+
+    def tracked_records():
+        for row in _records(source):
+            source_groups.add(question_fingerprint(row))
+            if _target_value(row, target) is not None:
+                scales.add(score_scale(row))
+                embedding_specs.add((row.get('embedding_model'), row.get('embedding_dimensions')))
+            yield row
+
+    frame, y, row_ids, refs, missing_target, eligible_count, groups = _feature_table(
+        tracked_records(), feature_keys, target, vector_cap)
+    if sha256_file(source) != source_digest:
+        raise ValueError('La vista cambió durante la lectura. Vuelve a entrenar cuando termine el procesamiento.')
     if len(y) < 8:
         raise ValueError(f"Solo hay {len(y)} registros utilizables con el objetivo '{target}'. Se necesitan al menos 8 para una evaluación básica.")
     vector_kinds = ["question_embedding_id", "context_centroid_embedding_id",
@@ -266,49 +316,50 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
         rare = {str(label): int(count) for label, count in zip(labels, counts) if count < minimum_per_class}
         if rare:
             raise ValueError("Hay clases con muy pocos ejemplos para separar entrenamiento y prueba: " + ", ".join(f"{label} ({count})" for label, count in rare.items()) + ". Añade datos o reduce el mínimo por clase.")
-        stratify = y
-    else:
-        stratify = None
     test_count = max(2, math.ceil(len(y) * test_size))
     if task == "classification" and test_count < len(np.unique(y)):
         raise ValueError("El conjunto de prueba sería menor que el número de clases. Aumenta el porcentaje de prueba o añade registros.")
-    x_train, x_test, y_train, y_test, ids_train, ids_test = train_test_split(
-        frame, y, row_ids, test_size=test_size, random_state=42, stratify=stratify)
+    train_idx, test_idx = group_split(frame, y, groups, task, test_size)
+    x_train, x_test, y_train, y_test = frame.iloc[train_idx], frame.iloc[test_idx], y[train_idx], y[test_idx]
+    train_groups = np.asarray(groups)[train_idx]
+    feature_keys = [key for key in feature_keys if key not in TEXT_FEATURES or
+                    x_train[key].str.contains(r'\b\w\w+\b', regex=True).any()]
+    if not feature_keys:
+        raise ValueError('Las columnas seleccionadas no contienen características utilizables.')
     pipeline, grid = _model_and_grid(task, model_name, feature_keys)
     started = time.time()
     search = None
     if optimize:
-        min_train_class = min(np.unique(y_train, return_counts=True)[1]) if task == "classification" else len(y_train)
-        folds = min(5, int(min_train_class))
+        folds = min(5, len(set(train_groups)))
+        if task == 'classification':
+            folds = min(folds, *(len(set(train_groups[y_train == label])) for label in np.unique(y_train)))
         if folds < 2:
             raise ValueError("No hay suficientes ejemplos por clase para optimizar con validación cruzada.")
-        search = GridSearchCV(pipeline, grid, cv=folds, n_jobs=1,
+        cv = (StratifiedGroupKFold(folds, shuffle=True, random_state=42) if task == 'classification' else GroupKFold(folds))
+        search = GridSearchCV(pipeline, grid, cv=cv, n_jobs=1,
                               scoring="neg_mean_absolute_error" if task == "regression" else "f1_macro",
                               refit=True, error_score="raise")
-        search.fit(x_train, y_train)
+        search.fit(x_train, y_train, groups=train_groups)
         trained = search.best_estimator_
     else:
         trained = pipeline.fit(x_train, y_train)
     pred = trained.predict(x_test)
-    if task == "regression":
-        r2 = float(r2_score(y_test, pred)) if len(y_test) > 1 else None
-        metrics = {"mae": float(mean_absolute_error(y_test, pred)),
-                   "rmse": float(math.sqrt(mean_squared_error(y_test, pred))),
-                   "r2": r2 if r2 is not None and math.isfinite(r2) else None,
-                   "pearson": float(np.corrcoef(y_test, pred)[0, 1]) if len(y_test) > 1 and np.std(y_test) > 0 and np.std(pred) > 0 else None}
-    else:
-        labels = np.unique(y)
-        metrics = {"accuracy": float(accuracy_score(y_test, pred)),
-                   "balanced_accuracy": float(balanced_accuracy_score(y_test, pred)),
-                   "f1_macro": float(f1_score(y_test, pred, average="macro", zero_division=0)),
-                   "precision_macro": float(precision_score(y_test, pred, average="macro", zero_division=0)),
-                   "recall_macro": float(recall_score(y_test, pred, average="macro", zero_division=0)),
-                   "classes": [str(label) for label in labels]}
+    labels, label_counts = np.unique(y_train, return_counts=True)
+    baseline = float(np.mean(y_train)) if task == 'regression' else labels[np.argmax(label_counts)].item()
+    if task == 'regression':
+        labels = None
+    metrics = model_metrics(task, y_test, pred, labels)
+    embedding_model, embedding_dimensions = next(iter(embedding_specs)) if len(embedding_specs) == 1 else (None, None)
+    context_columns = [key for key in feature_keys if 'centroid' in key or 'nearest' in key]
+    context_observed = any(x_train[key].replace('', np.nan).notna().any() for key in context_columns)
     model_dir = results_dir / "modelos_entrenados"
     model_dir.mkdir(parents=True, exist_ok=True)
     model_id = f"{dataset}_{task}_{target}_{uuid.uuid4().hex[:8]}"
     model_path = model_dir / f"{model_id}.joblib"
     manifest_path = model_dir / f"{model_id}.json"
+    partition_path = model_dir / f'{model_id}_particiones.json'
+    partitions = {'source_questions': sorted(source_groups),
+                  'fit': [row_ids[index] for index in train_idx], 'holdout': [row_ids[index] for index in test_idx]}
     metadata = {"model_id": model_id, "dataset": dataset, "task": task, "target": target,
                 "model": model_name, "feature_mode": feature_mode, "features": feature_keys,
                 "train_records": int(len(y_train)), "test_records": int(len(y_test)),
@@ -316,9 +367,17 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
                 "training_sampled": bool(eligible_count > len(y)),
                 "sampling_limit": vector_cap, "leakage_guard_applied": leakage_guard,
                 "metrics": metrics,
+                "baseline": {"value": baseline, "metrics": model_metrics(task, y_test, np.repeat(baseline, len(y_test)), labels)},
+                "view_sha256": source_digest, "score_scale": next(iter(scales)) if len(scales) == 1 else None,
+                "embedding_model": embedding_model, "embedding_dimensions": embedding_dimensions,
+                "context_observed": context_observed,
+                "target_labels": labels.tolist() if labels is not None else None,
+                "versions": {"scikit_learn": sklearn.__version__, "joblib": joblib.__version__},
+                "estimator_parameters": trained.named_steps['model'].get_params(),
                 "optimization": {"enabled": optimize, "best_params": search.best_params_ if search else {},
                                   "cv_score": float(search.best_score_) if search else None},
-                "split": {"test_size": test_size, "random_state": 42},
+                "split": {"test_size": test_size, "random_state": 42, "group_by": "question_text",
+                          "partitions_file": partition_path.name},
                 "created_at_unix": int(time.time()), "training_seconds": round(time.time() - started, 3),
                 "note": "El entrenamiento es supervisado y sus métricas dependen de la calidad, distribución y tamaño del dataset."}
     bundle = {"pipeline": trained, "metadata": metadata}
@@ -327,14 +386,18 @@ def train_model(results_dir: Path, dataset: str, payload: dict) -> dict:
     try:
         joblib.dump(bundle, temp_model, compress=3)
         temp_model.replace(model_path)
-        manifest_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_json(partition_path, partitions)
+        metadata['artifact_sha256'] = sha256_file(model_path)
+        metadata['partitions_sha256'] = sha256_file(partition_path)
+        metadata['model_version'] = metadata['artifact_sha256'][:16]
         predictions_path = model_dir / f"{model_id}_predicciones.csv"
         import csv
         with predictions_path.open("w", encoding="utf-8-sig", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(["answer_id", "actual", "predicted"])
-            for answer_id, actual, predicted in zip(ids_test, y_test, pred):
-                writer.writerow([answer_id, actual, predicted])
+            for index, actual, predicted in zip(test_idx, y_test, pred):
+                writer.writerow([row_ids[index], actual, predicted])
+        write_json(manifest_path, metadata)
     finally:
         temp_model.unlink(missing_ok=True)
     return {**metadata, "download": f"/api/models/download?model_id={model_id}",
@@ -357,4 +420,7 @@ def archive_model(results_dir: Path, model_id: str) -> Path:
         bundle.write(metadata, metadata.name)
         if predictions.is_file():
             bundle.write(predictions, predictions.name)
+        partitions = root / f'{model_id}_particiones.json'
+        if partitions.is_file():
+            bundle.write(partitions, partitions.name)
     return archive
